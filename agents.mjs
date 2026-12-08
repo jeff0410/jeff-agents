@@ -227,8 +227,10 @@ export function createStore({ onChange = () => {}, capture = pane => tmux('captu
   async function send(id, text) {
     const s = find(id); text = String(text || '').replace(/\r/g, '').trim();
     if (!text) throw new Error('빈 메시지'); if (text.length > 8000) throw new Error('너무 깁니다');
-    await tmux('send-keys', '-t', s.pane, '-l', text.replace(/\n/g, ' '));
-    await new Promise(r => setTimeout(r, 120));
+    // 여러 줄은 붙여넣기(bracketed paste)로 넣어 줄바꿈을 지킨다. 한 줄은 그대로 친다.
+    if (text.includes('\n')) { await tmux('set-buffer', '-b', 'dash-send', '--', text); await tmux('paste-buffer', '-p', '-d', '-b', 'dash-send', '-t', s.pane); }
+    else await tmux('send-keys', '-t', s.pane, '-l', text);
+    await new Promise(r => setTimeout(r, text.includes('\n') ? 400 : 120));
     await tmux('send-keys', '-t', s.pane, 'Enter');
   }
   async function approve(id, choice, reason) {
