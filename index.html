@@ -125,7 +125,7 @@ select.tag:disabled{cursor:default;opacity:.7}
 .seg{display:flex;background:rgba(34,26,51,.85);border:1px solid var(--line2);border-radius:10px;padding:3px;backdrop-filter:blur(6px)}
 .seg button{padding:5px 12px;border-radius:7px;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .seg button.on{background:var(--card2);color:var(--text);box-shadow:inset 0 -2px 0 var(--pink)}
-.canvas{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse 70% 55% at 50% 100%,rgba(255,46,151,.16),transparent 70%),linear-gradient(180deg,#1b1528 0%,#1f1630 60%,#28173a 100%)}
+.canvas{flex:1;position:relative;overflow:hidden;cursor:grab;background:radial-gradient(ellipse 70% 55% at 50% 100%,rgba(255,46,151,.16),transparent 70%),linear-gradient(180deg,#1b1528 0%,#1f1630 60%,#28173a 100%)}
 .sun{position:absolute;left:50%;bottom:20%;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:linear-gradient(180deg,var(--yellow),var(--orange) 45%,var(--hot) 80%);opacity:.13;filter:blur(1px);
   -webkit-mask:repeating-linear-gradient(180deg,#000 0 14px,transparent 14px 18px);pointer-events:none}
 .bgimg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.8;mix-blend-mode:lighten;
@@ -135,6 +135,9 @@ select.tag:disabled{cursor:default;opacity:.7}
   transform:perspective(260px) rotateX(62deg);transform-origin:bottom;-webkit-mask:linear-gradient(to top,#000 10%,transparent 95%);animation:gm 3.5s linear infinite}
 @keyframes gm{to{background-position:0 44px}}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0;z-index:2}
+.canvas.dragging,.canvas.dragging *{cursor:grabbing!important;user-select:none}
+.lgrid,.ctool,.legend,.zoom,.emptyc div{cursor:default}
+.node[data-k=host],.node[data-k=cc]{cursor:inherit}
 .node{position:absolute;width:162px;height:56px;margin:-28px 0 0 -81px;border-radius:11px;background:rgba(42,33,64,.92);border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:border-color .2s,box-shadow .2s}
 .node .t{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
 .node .s{font:600 10px "JetBrains Mono",monospace;letter-spacing:.5px;color:var(--dim);margin-top:2px;text-transform:uppercase;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -542,7 +545,7 @@ function renderGraph(all) {
   for (const a of all.filter(i => i.kind === 'a' && i.count)) { const p = P['s:' + a.sid], q = P[a.key]; badges += `<div class="badge" style="left:${(p[0] + q[0]) / 2}px;top:${(p[1] + q[1]) / 2}px">→${a.count}</div>`; }
   const stg = $('#stage'); stg.style.width = W + 'px'; stg.style.height = H + 'px';
   stg.innerHTML = `<svg width="${W}" height="${H}" style="position:absolute;inset:0;overflow:visible">${e}</svg>${h}${badges}`;
-  stg.querySelectorAll('.node[data-k]').forEach(n => n.onclick = ev => { ev.stopPropagation(); if (n.dataset.k.includes(':')) select(n.dataset.k); });
+  stg.querySelectorAll('.node[data-k]').forEach(n => n.onclick = ev => { ev.stopPropagation(); if (Date.now() - dragEnd < 300) return; if (n.dataset.k.includes(':')) select(n.dataset.k); });
   if (!fitted || (!manual && W !== lastW)) { fit(); fitted = true; lastW = W; }  // 세션이 늘어 조직도가 넓어지면 다시 맞춘다
   if (!userView && view === 'graph' && scale < .5) setView('grid');               // 글자가 안 보일 만큼 작아지면 라이브 그리드로
 }
@@ -803,9 +806,16 @@ function applyT() { $('#stage').style.transform = `translate(${tx}px,${ty}px) sc
 const tn = t => String(t || '').startsWith('mcp__') ? t.replace(/^mcp__(plugin_[a-z0-9-]+_)?/, '').replace('__', '·').replace('browser_', '') : t;
 function fit() { const c = $('#canvas'), w = c.clientWidth, h = c.clientHeight - 50; scale = Math.min(w / W, h / H, 1.3) * .94; tx = (w - W * scale) / 2; ty = 44 + (h - H * scale) / 2; applyT(); }
 const cv = $('#canvas'); let drag = null;
-cv.addEventListener('mousedown', e => { if (view !== 'graph' || e.target.closest('.node,.zoom,.emptyc div')) return; drag = [e.clientX - tx, e.clientY - ty]; });
-addEventListener('mousemove', e => { if (drag) { manual = true; tx = e.clientX - drag[0]; ty = e.clientY - drag[1]; applyT(); } });
-addEventListener('mouseup', () => drag = null);
+// 조직도 끌기: 빈 곳이든 노드 위든 눌러서 4px 넘게 움직이면 끌기, 아니면 클릭
+let dragEnd = 0;
+cv.addEventListener('pointerdown', e => { if (view !== 'graph' || e.button !== 0 || e.target.closest('.zoom,.emptyc div,.ctool,.legend')) return; drag = { x: e.clientX, y: e.clientY, tx, ty, moved: false }; });
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved) { if (Math.hypot(dx, dy) < 4) return; drag.moved = true; cv.classList.add('dragging'); }
+  manual = true; tx = drag.tx + dx; ty = drag.ty + dy; applyT();
+});
+addEventListener('pointerup', () => { if (drag?.moved) { dragEnd = Date.now(); cv.classList.remove('dragging'); } drag = null; });
 cv.addEventListener('wheel', e => { if (view !== 'graph') return; e.preventDefault(); const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = e.deltaY < 0 ? 1.1 : .9; manual = true; tx = mx - (mx - tx) * k; ty = my - (my - ty) * k; scale *= k; applyT(); }, { passive: false });
 $('#zi').onclick = () => { manual = true; scale *= 1.15; applyT(); }; $('#zo').onclick = () => { manual = true; scale /= 1.15; applyT(); }; $('#zf').onclick = () => { manual = false; fit(); };
 new ResizeObserver(() => { if (!manual && view === 'graph') fit(); }).observe($('#canvas'));  // 창 크기가 바뀌면 다시 맞춘다
