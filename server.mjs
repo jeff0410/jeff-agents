@@ -200,6 +200,13 @@ export function createApp(cfg) {
     try { await tmux('has-session', '-t', '=' + name); } catch { await tmux('new-session', '-d', '-s', name, '-c', real, 'bash', '-lc', `exec claude --model ${model}`); console.log(`[session] ${name} 시작 ${real} ${model}`); return; }
     throw new Error('같은 이름의 세션이 이미 있어요');
   };
+  // 폴더 고르기: 홈 아래에서만 한 단계씩 들어간다
+  const lsDir = dir => {
+    let real; try { real = realpathSync(String(dir || home)); } catch { throw new Error('없는 폴더'); }
+    if (!(real === home || real.startsWith(home + '/')) || !statSync(real).isDirectory()) throw new Error('홈 폴더 아래 폴더만 가능');
+    const dirs = readdirSync(real, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort();
+    return { dir: real, parent: real === home ? null : dirname(real), dirs };
+  };
   const sessionDirs = () => {
     const sub = d => { try { return readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => join(d, e.name)); } catch { return []; } };
     const pr = join(home, 'project');
@@ -273,6 +280,10 @@ export function createApp(cfg) {
 
       if (!authed(req)) return isGet && path === '/' ? go(res, '/login') : send(res, 401, 'login required');
 
+      if (path === '/api/ls' && isGet) {
+        try { return send(res, 200, JSON.stringify(lsDir(new URL(req.url, 'http://x').searchParams.get('dir'))), { 'Content-Type': 'application/json' }); }
+        catch (e) { return send(res, 400, JSON.stringify({ error: e.message }), { 'Content-Type': 'application/json' }); }
+      }
       if (path === '/api/dirs' && isGet) return send(res, 200, JSON.stringify({ dirs: sessionDirs(), models: MODELS }), { 'Content-Type': 'application/json' });
       if (path === '/api/config' && isGet) return send(res, 200, JSON.stringify(uiConfig(cfg)), { 'Content-Type': 'application/json' });
       if (path === '/api/sys' && isGet) return send(res, 200, JSON.stringify(await sysStats()), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

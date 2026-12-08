@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, existsSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { createApp, totp, verifyTotp, b32encode, b32decode } from './server.mjs';
 
@@ -259,6 +259,11 @@ test('새 세션은 이름 · 모델 · 홈 아래 폴더만 받는다', async (
     assert.match((await ns({ name: 'ok', dir: '/nope/x', model: 'claude-opus-5-5' }))[1], /없는 폴더/);
     const d = await (await fetch(base + '/api/dirs', { headers: { cookie: sid } })).json();
     assert.ok(Array.isArray(d.dirs) && d.models.includes('claude-fable-5-2'));
+    const ls = async q => { const r = await fetch(base + '/api/ls' + q, { headers: { cookie: sid } }); return [r.status, await r.json()]; };
+    const [c1, h] = await ls('');
+    assert.equal(c1, 200); assert.equal(h.parent, null); assert.ok(Array.isArray(h.dirs) && h.dirs.every(n => !n.startsWith('.')));
+    assert.match((await ls('?dir=/etc'))[1].error, /홈 폴더/);
+    assert.match((await ls('?dir=' + encodeURIComponent(homedir() + '/../..')))[1].error, /홈 폴더/);
   });
 });
 test(".env 설정으로 총괄 폴더 · 에이전트 별칭 · 읽기 전용을 정한다", async () => {
