@@ -206,6 +206,10 @@ select.tag:disabled{cursor:default;opacity:.7}
 .atext li::marker{color:var(--pink)}
 .atext b{color:var(--text)}.atext a{color:var(--cyan);text-decoration:underline}
 .atext code{font:12.5px "JetBrains Mono",monospace;background:rgba(15,10,24,.7);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--yellow)}
+.cb{position:relative}.cb pre{padding-right:44px}
+.cpy{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;border:1px solid var(--line2);color:var(--sub);background:rgba(27,21,40,.9)}
+.cpy:hover{border-color:var(--cyan);color:var(--text)}.cpy.ok{border-color:var(--green);color:var(--green)}
+.cb .cpy{position:absolute;top:8px;right:8px}.ah2 .cpy{margin-left:auto;width:26px;height:24px}
 .atext pre{background:rgba(15,10,24,.75);border:1px solid var(--line);border-radius:9px;padding:10px 12px;overflow:auto}
 .atext pre code{background:none;border:0;padding:0;color:var(--text);white-space:pre;line-height:1.6}
 .atext table{border-collapse:collapse;display:block;overflow:auto;max-width:100%;font-size:13px}
@@ -636,7 +640,7 @@ function renderPanel(all) {
     if (st === 'stall') h += `<div class="approve" style="border-color:var(--orange);background:rgba(255,139,57,.07);box-shadow:none"><h3 style="color:var(--orange);text-shadow:none">⚠ ${Math.floor((now() - x.last) / 1000)}초째 새 이벤트가 없어요</h3><div class="apwhy">마지막 도구: <span class="mono" style="color:var(--yellow)">${esc(x.tool)} · ${esc(x.arg)}</span><br>오래 걸리는 빌드·테스트일 수도 있어요. 멈추려면 위 ■ 멈추기.</div></div>`;
     if (st === 'run') h += `<div class="livebox neon-run" style="${syncD()}"><span class="spin"></span><b>${x.tool ? esc(x.tool) : '생각 중'}</b><span class="mono">${esc(x.arg || '')}</span></div>`;
     const ans = it.kind === 's' ? x.answer : x.result;
-    if (ans) h += `<div class="answer"><div class="ah2"><span class="lbl">CLAUDE</span>${st === 'done' ? '<span class="ok">✓</span> 완료' : '마지막 답변'}</div>${splitAns(ans, it.key)}</div>`;
+    if (ans) { ansRaw.set(it.key, ans); h += `<div class="answer"><div class="ah2"><span class="lbl">CLAUDE</span>${st === 'done' ? '<span class="ok">✓</span> 완료' : '마지막 답변'}<button class="cpy" type="button" data-ans="${esc(it.key)}" title="답변 전체 복사">${CPY}</button></div>${splitAns(ans, it.key)}</div>`; }
     if (!h) h = '<div class="empty">대기 중이에요.</div>';
   } else if (tab === 'files') {
     h = files.length ? files.map(f => `<div class="file ${openFiles.has(f.path) ? 'open' : ''}" data-p="${esc(f.path)}"><div class="fh"><span class="car">▸</span><span class="mono">${esc(f.path.split('/').pop())}</span><span class="path mono">${esc(f.path)}</span><span class="mono"><span class="plus">+${f.a}</span> <span class="minus">−${f.r}</span></span></div><div class="diffw"><div class="diffi"><div class="diff">${f.diff.map(([k, t]) => `<div class="${k}">${k === 'a' ? '+ ' : k === 'r' ? '- ' : '  '}${esc(t)}</div>`).join('')}</div></div></div></div>`).join('') : `<div class="empty">이번 지시에서 바꾼 파일이 없어요${RO[it.type] ? ' (읽기 전용)' : ''}</div>`;
@@ -829,6 +833,20 @@ const inl = t => { const code = []; // 코드 조각은 자리표시로 빼 두�
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s](?:[^*]*?[^*\s])?)\*(?![*\w])/g, '$1<i>$2</i>')
     .replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(code[i])}</code>`); };
+const CPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+// 복사: 코드 블록은 그 코드만, 답변 머리의 버튼은 답변 원문(마크다운) 전체
+const ansRaw = new Map();
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const ta = Object.assign(document.createElement('textarea'), { value: t }); document.body.append(ta); ta.select();
+  const ok = document.execCommand('copy'); ta.remove(); return ok;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.cpy'); if (!b) return;
+  const t = b.dataset.ans != null ? ansRaw.get(b.dataset.ans) || '' : b.parentNode.querySelector('code').textContent;
+  if (await copyText(t)) { b.classList.add('ok'); b.innerHTML = '✓'; setTimeout(() => { b.classList.remove('ok'); b.innerHTML = CPY; }, 1200); }
+  else toast('appr', '복사 실패', '브라우저가 클립보드를 막았어요');
+});
 const LI = /^(\s*)([-*+•]|(\d+)[.)])\s+(.*)$/, ROW = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
 function md(src) {
   const L = String(src || '').replace(/\r/g, '').split('\n'), out = [];
@@ -837,7 +855,7 @@ function md(src) {
     let m;
     if ((m = l.match(/^\s*(```|~~~)/))) {
       const body = []; for (i++; i < L.length && !L[i].trim().startsWith(m[1]); i++) body.push(L[i]);
-      i++; out.push(`<pre><code>${esc(body.join('\n'))}</code></pre>`);
+      i++; out.push(`<div class="cb"><button class="cpy" type="button" title="복사">${CPY}</button><pre><code>${esc(body.join('\n'))}</code></pre></div>`);
     } else if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) { out.push(`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`); i++; }
     else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; }
     else if (l.includes('|') && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[i + 1] || '')) {
