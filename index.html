@@ -866,10 +866,12 @@ function md(src) {
       out.push(`<blockquote>${md(q.join('\n'))}</blockquote>`);
     } else if (LI.test(l)) {
       const items = [];
+      // 항목 아래 들여쓴 줄(코드 블록 포함)과 그 사이 빈 줄은 그 항목의 내용이다
       for (; i < L.length; i++) {
         const x = L[i].match(LI);
-        if (x) items.push({ ind: x[1].replace(/\t/g, '  ').length, num: x[3], text: x[4] });
-        else if (L[i].trim() && /^\s/.test(L[i])) items[items.length - 1].text += '<br>' + L[i].trim();
+        if (x) items.push({ ind: x[1].replace(/\t/g, '  ').length, num: x[3], lines: [x[4]] });
+        else if (/^\s/.test(L[i]) && L[i].trim()) items[items.length - 1].lines.push(L[i]);
+        else if (!L[i].trim()) { const n = L.slice(i + 1).find(z => z.trim()); if (n && (/^\s/.test(n) || LI.test(n))) items[items.length - 1].lines.push(''); else break; }
         else break;
       }
       out.push(listHtml(items));
@@ -883,13 +885,16 @@ function md(src) {
 }
 function listHtml(items) {
   let i = 0, h = '';
-  const li = t => t.split('<br>').map(inl).join('<br>');
+  const li = ([t, ...more]) => { const ind = Math.min(...more.filter(z => z.trim()).map(z => z.match(/^\s*/)[0].length));
+    const body = more.map(z => z.slice(ind)).join('\n').trim();
+    return inl(t) + (!body ? '' : /^(```|~~~)/m.test(body) ? md(body) : '<br>' + body.split('\n').filter(z => z.trim()).map(inl).join('<br>')); };
   const build = ind => {
     const ord = items[i].num != null, open = ord ? `<ol start="${+items[i].num}">` : '<ul>';
     let s = open;
     while (i < items.length && items[i].ind >= ind) {
+      if (items[i].ind === ind && (items[i].num != null) !== ord) break;  // 번호·점 목록이 바뀌면 새 목록
       if (items[i].ind > ind) { s = s.replace(/<\/li>$/, '') + build(items[i].ind) + '</li>'; continue; }
-      s += `<li>${li(items[i].text)}</li>`; i++;
+      s += `<li>${li(items[i].lines)}</li>`; i++;
     }
     return s + (ord ? '</ol>' : '</ul>');
   };
