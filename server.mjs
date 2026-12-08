@@ -191,13 +191,27 @@ export function createApp(cfg) {
   };
   // 새 세션: 홈 아래 있는 폴더에서만, 정해진 모델로만 Claude Code 를 띄운다.
   const home = homedir();
+  // 처음 여는 폴더면 Claude 가 "이 폴더를 신뢰하나요?" 에서 멈춘다. 대시보드에서 직접 고른 폴더이므로 수락한다(최대 30초 지켜봄).
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const acceptTrust = async name => {
+    for (let i = 0; i < 30; i++) {
+      await wait(1000);
+      let out; try { out = await tmux('capture-pane', '-p', '-t', name); } catch { return; }
+      if (/Yes, I trust this folder/.test(out)) {
+        await tmux('send-keys', '-t', name, 'Down'); await wait(300);
+        if (!/❯\s*Yes, I trust this folder/.test(await tmux('capture-pane', '-p', '-t', name))) return console.log(`[session] ${name} 신뢰 확인 선택 실패 — 직접 확인 필요`);
+        await tmux('send-keys', '-t', name, 'Enter'); return console.log(`[session] ${name} 폴더 신뢰 수락`);
+      }
+      if (/bypass permissions|for shortcuts|Try "/.test(out)) return;  // 이미 시작됨
+    }
+  };
   const startClaude = async ({ name, dir, model }) => {
     if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(name || '') || /^(preview-|dashboard$)/.test(name)) throw new Error('이름은 영문 소문자 · 숫자 · - 만 (preview-, dashboard 제외)');
     if (!MODELS.includes(model)) throw new Error('고를 수 없는 모델');
     let real;
     try { real = realpathSync(String(dir || '')); } catch { throw new Error('없는 폴더'); }
     if (!(real === home || real.startsWith(home + '/')) || !statSync(real).isDirectory()) throw new Error('홈 폴더 아래 폴더만 가능');
-    try { await tmux('has-session', '-t', '=' + name); } catch { await tmux('new-session', '-d', '-s', name, '-c', real, 'bash', '-lc', `exec claude --model ${model}`); console.log(`[session] ${name} 시작 ${real} ${model}`); return; }
+    try { await tmux('has-session', '-t', '=' + name); } catch { await tmux('new-session', '-d', '-s', name, '-c', real, 'bash', '-lc', `exec claude --model ${model}`); console.log(`[session] ${name} 시작 ${real} ${model}`); acceptTrust(name).catch(() => {}); return; }
     throw new Error('같은 이름의 세션이 이미 있어요');
   };
   // 폴더 고르기: 홈 아래에서만 한 단계씩 들어간다
