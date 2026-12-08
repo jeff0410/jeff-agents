@@ -206,6 +206,10 @@ select.tag:disabled{cursor:default;opacity:.7}
 .atext li::marker{color:var(--pink)}
 .atext b{color:var(--text)}.atext a{color:var(--cyan);text-decoration:underline}
 .atext code{font:12.5px "JetBrains Mono",monospace;background:rgba(15,10,24,.7);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--yellow)}
+.cb{position:relative}.cb pre{padding-right:44px}
+.cpy{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;border:1px solid var(--line2);color:var(--sub);background:rgba(27,21,40,.9)}
+.cpy:hover{border-color:var(--cyan);color:var(--text)}.cpy.ok{border-color:var(--green);color:var(--green)}
+.cb .cpy{position:absolute;top:8px;right:8px}.ah2 .cpy{margin-left:auto;width:26px;height:24px}
 .atext pre{background:rgba(15,10,24,.75);border:1px solid var(--line);border-radius:9px;padding:10px 12px;overflow:auto}
 .atext pre code{background:none;border:0;padding:0;color:var(--text);white-space:pre;line-height:1.6}
 .atext table{border-collapse:collapse;display:block;overflow:auto;max-width:100%;font-size:13px}
@@ -425,7 +429,7 @@ const mmss = ms => { let s = Math.max(0, Math.floor(ms / 1000)); const h = Math.
 const hhmm = t => new Date(t).toTimeString().slice(0, 8);
 // 별칭·읽기 전용·총괄 폴더는 .env 의 AGENT_NICKNAMES · READONLY_AGENTS · LEAD_DIR 에서 /api/config 로 받아 덧붙인다
 const NICK = { 'general-purpose': '범용', Explore: '탐색', Plan: '계획' };
-const RO = {};
+const RO = {}, GROUPS = {};  // GROUPS: type 접두어 → 묶음 이름 (조직도에서 세션 → 묶음 → 서브)
 let LEAD = '', SRV = 'SERVER';
 const LBL = { run: '작업 중', appr: '승인 필요', stall: '응답 없음', idle: '대기', done: '완료' };
 
@@ -446,9 +450,20 @@ function items() {
     out.push({ kind: 's', key: 's:' + s.id, sid: s.id, s, x: s, nm: sessName(s), st: stOf(s) });
     const insts = Object.values(s.agents || {});
     const types = [...new Set([...(s.known || []), ...insts.map(a => a.type), ...Object.keys(s.dispatch || {})])];
+    const grps = {};
     for (const ty of types) {
       const a = insts.filter(i => i.type === ty).sort((p, q) => q.last - p.last)[0] || null;
-      out.push({ kind: 'a', key: `a:${s.id}:${ty}`, sid: s.id, s, x: a, type: ty, nm: NICK[ty] || ty, st: a ? stOf(a) : 'idle', count: (s.dispatch || {})[ty] || 0 });
+      const g = Object.keys(GROUPS).find(p => ty.startsWith(p));
+      // 묶음 키에는 ':' 가 없어 클릭해도 상세로 가지 않는다
+      const pk = g ? `g-${s.id}-${g}` : 's:' + s.id;
+      const it = { kind: 'a', key: `a:${s.id}:${ty}`, sid: s.id, s, x: a, type: ty, nm: NICK[ty] || ty, st: a ? stOf(a) : 'idle', count: (s.dispatch || {})[ty] || 0, pk };
+      out.push(it);
+      if (g) (grps[pk] ||= { kind: 'g', key: pk, sid: s.id, s, x: null, nm: GROUPS[g], kids: [], count: 0, pk: 's:' + s.id }).kids.push(it);
+    }
+    for (const g of Object.values(grps)) {
+      g.count = g.kids.reduce((n, k) => n + k.count, 0);
+      g.st = ['run', 'appr', 'done'].find(st => g.kids.some(k => k.st === st || (st === 'run' && k.st === 'stall'))) || 'idle';
+      out.push(g);
     }
   }
   return out;
@@ -525,13 +540,19 @@ function layout(all) {
   const col = 178;
   let x = 90; P = {};
   for (const s of ss) {
-    const kids = all.filter(i => i.kind === 'a' && i.sid === s.sid);
-    const n = Math.max(1, kids.length);
-    kids.forEach((k, j) => P[k.key] = [x + j * col, 450]);
+    const tops = all.filter(i => i.kind !== 's' && i.pk === s.key);
+    let j = 0;
+    for (const t of tops) {
+      const w = t.kind === 'g' ? t.kids.length : 1;
+      if (t.kind === 'g') t.kids.forEach((k, m) => P[k.key] = [x + (j + m) * col, 600]);
+      P[t.key] = [x + (j + (w - 1) / 2) * col, 450];
+      j += w;
+    }
+    const n = Math.max(1, j);
     P[s.key] = [x + (n - 1) * col / 2, 300];
     x += n * col + 40;
   }
-  W = Math.max(720, x + 50 - 40); H = 540;
+  W = Math.max(720, x + 50 - 40); H = all.some(i => i.kind === 'g') ? 690 : 540;
   P.host = [W / 2, 40]; P.cc = [W / 2, 160];
 }
 function path(a, b) { const [x1, y1] = [P[a][0], P[a][1] + 28], [x2, y2] = [P[b][0], P[b][1] - 28], my = (y1 + y2) / 2; return `M${x1} ${y1} C${x1} ${my},${x2} ${my},${x2} ${y2}`; }
@@ -550,7 +571,7 @@ function renderGraph(all) {
   let e = `<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff7edb"/></marker></defs>`;
   e += edge('host', 'cc', any('run') ? 'run' : 'idle');
   for (const s of ss) e += edge('cc', s.key, s.st);
-  for (const a of all.filter(i => i.kind === 'a')) e += edge(a.s && ('s:' + a.sid), a.key, a.st, a.count > 0);
+  for (const a of all.filter(i => i.pk)) e += edge(a.pk, a.key, a.st, a.count > 0);
   const node = (key, t, sub, cls) => `<div class="node ${cls} ${sel === key ? 'sel' : ''}" data-k="${esc(key)}" style="left:${P[key][0]}px;top:${P[key][1]}px;${syncD()}"><div class="t">${t}</div><div class="s">${sub}</div></div>`;
   let h = node('host', SRV, 'SERVER', 'grp') + node('cc', 'Claude Code', `AGENT CLI · 세션 ${ss.length}`, 'grp');
   for (const it of all) {
@@ -559,7 +580,7 @@ function renderGraph(all) {
     h += node(it.key, (st === 'run' ? '<span class="eq"><i></i><i></i><i></i></span>' : '') + esc(it.nm), sub, `${st} ${st === 'run' ? 'neon-run' : ''} ${it.kind === 'a' && !x ? 'grp' : ''}`);
   }
   let badges = '';
-  for (const a of all.filter(i => i.kind === 'a' && i.count)) { const p = P['s:' + a.sid], q = P[a.key]; badges += `<div class="badge" style="left:${(p[0] + q[0]) / 2}px;top:${(p[1] + q[1]) / 2}px">→${a.count}</div>`; }
+  for (const a of all.filter(i => i.pk && i.count)) { const p = P[a.pk], q = P[a.key]; badges += `<div class="badge" style="left:${(p[0] + q[0]) / 2}px;top:${(p[1] + q[1]) / 2}px">→${a.count}</div>`; }
   const stg = $('#stage'); stg.style.width = W + 'px'; stg.style.height = H + 'px';
   stg.innerHTML = `<svg width="${W}" height="${H}" style="position:absolute;inset:0;overflow:visible">${e}</svg>${h}${badges}`;
   stg.querySelectorAll('.node[data-k]').forEach(n => n.onclick = ev => { ev.stopPropagation(); if (Date.now() - dragEnd < 300) return; if (n.dataset.k.includes(':')) select(n.dataset.k); });
@@ -619,7 +640,7 @@ function renderPanel(all) {
     if (st === 'stall') h += `<div class="approve" style="border-color:var(--orange);background:rgba(255,139,57,.07);box-shadow:none"><h3 style="color:var(--orange);text-shadow:none">⚠ ${Math.floor((now() - x.last) / 1000)}초째 새 이벤트가 없어요</h3><div class="apwhy">마지막 도구: <span class="mono" style="color:var(--yellow)">${esc(x.tool)} · ${esc(x.arg)}</span><br>오래 걸리는 빌드·테스트일 수도 있어요. 멈추려면 위 ■ 멈추기.</div></div>`;
     if (st === 'run') h += `<div class="livebox neon-run" style="${syncD()}"><span class="spin"></span><b>${x.tool ? esc(x.tool) : '생각 중'}</b><span class="mono">${esc(x.arg || '')}</span></div>`;
     const ans = it.kind === 's' ? x.answer : x.result;
-    if (ans) h += `<div class="answer"><div class="ah2"><span class="lbl">CLAUDE</span>${st === 'done' ? '<span class="ok">✓</span> 완료' : '마지막 답변'}</div>${splitAns(ans, it.key)}</div>`;
+    if (ans) { ansRaw.set(it.key, ans); h += `<div class="answer"><div class="ah2"><span class="lbl">CLAUDE</span>${st === 'done' ? '<span class="ok">✓</span> 완료' : '마지막 답변'}<button class="cpy" type="button" data-ans="${esc(it.key)}" title="답변 전체 복사">${CPY}</button></div>${splitAns(ans, it.key)}</div>`; }
     if (!h) h = '<div class="empty">대기 중이에요.</div>';
   } else if (tab === 'files') {
     h = files.length ? files.map(f => `<div class="file ${openFiles.has(f.path) ? 'open' : ''}" data-p="${esc(f.path)}"><div class="fh"><span class="car">▸</span><span class="mono">${esc(f.path.split('/').pop())}</span><span class="path mono">${esc(f.path)}</span><span class="mono"><span class="plus">+${f.a}</span> <span class="minus">−${f.r}</span></span></div><div class="diffw"><div class="diffi"><div class="diff">${f.diff.map(([k, t]) => `<div class="${k}">${k === 'a' ? '+ ' : k === 'r' ? '- ' : '  '}${esc(t)}</div>`).join('')}</div></div></div></div>`).join('') : `<div class="empty">이번 지시에서 바꾼 파일이 없어요${RO[it.type] ? ' (읽기 전용)' : ''}</div>`;
@@ -664,7 +685,7 @@ function render() {
 /* ---------- 서버 연결 ---------- */
 function apply(d) {
   skew = d.now - Date.now(); snap = d;
-  for (const it of items()) {
+  for (const it of items().filter(i => i.kind !== 'g')) {
     const was = prevSt[it.key], st = it.st;
     if (was && was !== st) {
       if (st === 'appr') toast('appr', `⏸ ${it.nm} 승인 필요`, it.x?.approval?.cmd || it.x?.approval?.msg || '', it.key);
@@ -812,6 +833,20 @@ const inl = t => { const code = []; // 코드 조각은 자리표시로 빼 두�
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s](?:[^*]*?[^*\s])?)\*(?![*\w])/g, '$1<i>$2</i>')
     .replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(code[i])}</code>`); };
+const CPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+// 복사: 코드 블록은 그 코드만, 답변 머리의 버튼은 답변 원문(마크다운) 전체
+const ansRaw = new Map();
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const ta = Object.assign(document.createElement('textarea'), { value: t }); document.body.append(ta); ta.select();
+  const ok = document.execCommand('copy'); ta.remove(); return ok;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.cpy'); if (!b) return;
+  const t = b.dataset.ans != null ? ansRaw.get(b.dataset.ans) || '' : b.parentNode.querySelector('code').textContent;
+  if (await copyText(t)) { b.classList.add('ok'); b.innerHTML = '✓'; setTimeout(() => { b.classList.remove('ok'); b.innerHTML = CPY; }, 1200); }
+  else toast('appr', '복사 실패', '브라우저가 클립보드를 막았어요');
+});
 const LI = /^(\s*)([-*+•]|(\d+)[.)])\s+(.*)$/, ROW = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
 function md(src) {
   const L = String(src || '').replace(/\r/g, '').split('\n'), out = [];
@@ -820,7 +855,7 @@ function md(src) {
     let m;
     if ((m = l.match(/^\s*(```|~~~)/))) {
       const body = []; for (i++; i < L.length && !L[i].trim().startsWith(m[1]); i++) body.push(L[i]);
-      i++; out.push(`<pre><code>${esc(body.join('\n'))}</code></pre>`);
+      i++; out.push(`<div class="cb"><button class="cpy" type="button" title="복사">${CPY}</button><pre><code>${esc(body.join('\n'))}</code></pre></div>`);
     } else if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) { out.push(`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`); i++; }
     else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; }
     else if (l.includes('|') && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[i + 1] || '')) {
@@ -882,7 +917,7 @@ function setView(v) { view = v; document.querySelectorAll('.seg button').forEach
 let userView = false;                                   // 사용자가 보기를 고르면 자동 전환을 멈춘다
 const pickView = v => { userView = true; setView(v); };
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => pickView(b.dataset.v));
-document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => { filter = filter === b.dataset.f ? null : b.dataset.f; if (b.dataset.f === 'appr') { const a = items().find(i => i.st === 'appr'); a && (sel = a.key); } render(); });
+document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => { filter = filter === b.dataset.f ? null : b.dataset.f; if (b.dataset.f === 'appr') { const a = items().find(i => i.kind !== 'g' && i.st === 'appr'); a && (sel = a.key); } render(); });
 function applyT() { $('#stage').style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
 // 도구 이름 줄이기: mcp__playwright__browser_evaluate → playwright·evaluate
 const tn = t => String(t || '').startsWith('mcp__') ? t.replace(/^mcp__(plugin_[a-z0-9-]+_)?/, '').replace('__', '·').replace('browser_', '') : t;
@@ -968,7 +1003,7 @@ setInterval(() => {
 
 const PAL = () => [
   ...items().filter(i => i.kind === 's' || i.x).map(i => ({ t: `${i.nm} 열기`, k: LBL[i.st], f: () => select(i.key) })),
-  { t: '승인 대기로 이동', k: '', f: () => { const a = items().find(i => i.st === 'appr'); a && select(a.key); } },
+  { t: '승인 대기로 이동', k: '', f: () => { const a = items().find(i => i.kind !== 'g' && i.st === 'appr'); a && select(a.key); } },
   { t: '라이브 그리드 보기', k: 'G', f: () => pickView('grid') }, { t: '조직도 보기', k: 'G', f: () => pickView('graph') },
   { t: '지시 쓰기', k: '', f: () => $('#input').focus() },
   { t: '세션 목록 열기/닫기', k: '', f: () => $('#leftBtn').click() },
@@ -1125,7 +1160,7 @@ addEventListener('keydown', e => {
 })();
 
 fetch('/api/config', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(c => {
-  if (c) { Object.assign(NICK, c.nick); c.ro.forEach(k => RO[k] = 1); LEAD = c.lead; if (c.name) { SRV = c.name; $('#srvname').textContent = SRV; } if (LEAD) $('#leadcmd').textContent = `cd ~/project/${LEAD} && tmux new -s lead claude`; }
+  if (c) { Object.assign(NICK, c.nick); Object.assign(GROUPS, c.groups || {}); c.ro.forEach(k => RO[k] = 1); LEAD = c.lead; if (c.name) { SRV = c.name; $('#srvname').textContent = SRV; } if (LEAD) $('#leadcmd').textContent = `cd ~/project/${LEAD} && tmux new -s lead claude`; }
   return fetch('/api/state', { cache: 'no-store' });
 }).then(r => r.status === 401 ? (location.href = '/login') : r.json()).then(d => d && apply(d)).catch(() => {});
 connect();
