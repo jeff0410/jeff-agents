@@ -263,6 +263,9 @@ test('새 세션은 이름 · 모델 · 홈 아래 폴더만 받는다', async (
     const [c1, h] = await ls('');
     assert.equal(c1, 200); assert.equal(h.parent, null); assert.ok(Array.isArray(h.dirs) && h.dirs.every(n => !n.startsWith('.')));
     assert.match((await ls('?dir=/etc'))[1].error, /홈 폴더/);
+    const mk = async b => { const r = await fetch(base + '/api/mkdir', { method: 'POST', headers: { cookie: sid, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return [r.status, (await r.json().catch(() => ({}))).error || '']; };
+    assert.match((await mk({ dir: '/etc', name: 'x' }))[1], /홈 폴더/);
+    for (const name of ['../x', '.hidden', 'a/b', '']) assert.match((await mk({ dir: homedir(), name }))[1], /폴더 이름/);
     assert.match((await ls('?dir=' + encodeURIComponent(homedir() + '/../..')))[1].error, /홈 폴더/);
   });
 });

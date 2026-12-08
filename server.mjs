@@ -207,6 +207,14 @@ export function createApp(cfg) {
     const dirs = readdirSync(real, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort();
     return { dir: real, parent: real === home ? null : dirname(real), dirs };
   };
+  // 새 폴더: 홈 아래 폴더 안에 한 단계만 만든다
+  const mkFolder = ({ dir, name }) => {
+    name = String(name || '').trim();
+    if (!/^[\p{L}\p{N}_-][\p{L}\p{N}._-]{0,63}$/u.test(name)) throw new Error('폴더 이름은 글자 · 숫자 · . _ - 만 (점으로 시작 불가)');
+    const { dir: real } = lsDir(dir);
+    try { mkdirSync(join(real, name), { mode: 0o755 }); } catch (e) { throw new Error(e.code === 'EEXIST' ? '이미 있는 폴더' : '폴더를 만들 수 없어요'); }
+    console.log(`[mkdir] ${join(real, name)}`);
+  };
   const sessionDirs = () => {
     const sub = d => { try { return readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => join(d, e.name)); } catch { return []; } };
     const pr = join(home, 'project');
@@ -323,6 +331,7 @@ export function createApp(cfg) {
           else if (path === '/api/preview') await startPreview(b.name);
           else if (path === '/api/model') await store.setModel(b.session, b.model);
           else if (path === '/api/session') await startClaude(b);
+          else if (path === '/api/mkdir') mkFolder(b);
           else return send(res, 404, 'not found');
           console.log(`[api] ${path} ip=${ipOf(req)}`);
           return send(res, 200, '{"ok":true}', { 'Content-Type': 'application/json' });
