@@ -197,7 +197,22 @@ select.tag:disabled{cursor:default;opacity:.7}
 .answer.neon-run{border-color:transparent}
 .ah2{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;color:var(--sub)}
 .ah2 .lbl{font-family:Audiowide;color:var(--pink);letter-spacing:1.5px;text-shadow:var(--glow-p)}
-.atext{line-height:1.75;white-space:pre-wrap}
+.atext{line-height:1.75;overflow-wrap:anywhere}
+.atext>:first-child{margin-top:0}.atext>:last-child{margin-bottom:0}
+.atext p,.atext ul,.atext ol,.atext pre,.atext table,.atext blockquote{margin:0 0 10px}
+.atext h1,.atext h2,.atext h3,.atext h4{margin:16px 0 8px;line-height:1.4;color:var(--text)}
+.atext h1{font-size:18px}.atext h2{font-size:16.5px;color:var(--pink)}.atext h3{font-size:15px;color:var(--cyan)}.atext h4,.atext h5,.atext h6{font-size:14px;color:var(--yellow)}
+.atext ul,.atext ol{padding-left:22px}.atext li{margin:2px 0}.atext li>ul,.atext li>ol{margin:2px 0}
+.atext li::marker{color:var(--pink)}
+.atext b{color:var(--text)}.atext a{color:var(--cyan);text-decoration:underline}
+.atext code{font:12.5px "JetBrains Mono",monospace;background:rgba(15,10,24,.7);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--yellow)}
+.atext pre{background:rgba(15,10,24,.75);border:1px solid var(--line);border-radius:9px;padding:10px 12px;overflow:auto}
+.atext pre code{background:none;border:0;padding:0;color:var(--text);white-space:pre;line-height:1.6}
+.atext table{border-collapse:collapse;display:block;overflow:auto;max-width:100%;font-size:13px}
+.atext th,.atext td{border:1px solid var(--line2);padding:5px 10px;text-align:left;vertical-align:top}
+.atext th{background:rgba(255,46,151,.1);color:var(--text)}
+.atext blockquote{border-left:3px solid var(--pink);padding:2px 12px;color:var(--sub)}
+.atext hr{border:0;border-top:1px solid var(--line2);margin:14px 0}
 .more{margin-top:10px}
 .more summary{display:inline-flex;cursor:pointer;list-style:none;font-size:12px;color:var(--sub);border:1px solid var(--line2);border-radius:8px;padding:4px 10px}
 .more summary::-webkit-details-marker{display:none}
@@ -604,7 +619,7 @@ function renderPanel(all) {
     if (st === 'stall') h += `<div class="approve" style="border-color:var(--orange);background:rgba(255,139,57,.07);box-shadow:none"><h3 style="color:var(--orange);text-shadow:none">⚠ ${Math.floor((now() - x.last) / 1000)}초째 새 이벤트가 없어요</h3><div class="apwhy">마지막 도구: <span class="mono" style="color:var(--yellow)">${esc(x.tool)} · ${esc(x.arg)}</span><br>오래 걸리는 빌드·테스트일 수도 있어요. 멈추려면 위 ■ 멈추기.</div></div>`;
     if (st === 'run') h += `<div class="livebox neon-run" style="${syncD()}"><span class="spin"></span><b>${x.tool ? esc(x.tool) : '생각 중'}</b><span class="mono">${esc(x.arg || '')}</span></div>`;
     const ans = it.kind === 's' ? x.answer : x.result;
-    if (ans) h += `<div class="answer"><div class="ah2"><span class="lbl">CLAUDE</span>${st === 'done' ? '<span class="ok">✓</span> 완료' : '마지막 답변'}</div>${splitAns(ans, it.k)}</div>`;
+    if (ans) h += `<div class="answer"><div class="ah2"><span class="lbl">CLAUDE</span>${st === 'done' ? '<span class="ok">✓</span> 완료' : '마지막 답변'}</div>${splitAns(ans, it.key)}</div>`;
     if (!h) h = '<div class="empty">대기 중이에요.</div>';
   } else if (tab === 'files') {
     h = files.length ? files.map(f => `<div class="file ${openFiles.has(f.path) ? 'open' : ''}" data-p="${esc(f.path)}"><div class="fh"><span class="car">▸</span><span class="mono">${esc(f.path.split('/').pop())}</span><span class="path mono">${esc(f.path)}</span><span class="mono"><span class="plus">+${f.a}</span> <span class="minus">−${f.r}</span></span></div><div class="diffw"><div class="diffi"><div class="diff">${f.diff.map(([k, t]) => `<div class="${k}">${k === 'a' ? '+ ' : k === 'r' ? '- ' : '  '}${esc(t)}</div>`).join('')}</div></div></div></div>`).join('') : `<div class="empty">이번 지시에서 바꾼 파일이 없어요${RO[it.type] ? ' (읽기 전용)' : ''}</div>`;
@@ -790,12 +805,69 @@ $('#nsForm').onsubmit = async e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pv.on')) { e.stopPropagation(); $('#pvClose').click(); } }, true);
 // 답변 = 요약(--- 줄 앞, 없으면 200자 넘을 때 첫 문단) + 「상세 설명」 접기. 펼침 상태는 다시 그려도 유지.
 const moreOpen = new Set();
+// 작은 마크다운 뷰어: 제목 · 목록(중첩) · 표 · 코드 블록 · 인용 · 굵게/기울임/코드/링크. 먼저 이스케이프하므로 HTML 은 글자로 보인다.
+// ponytail: 자주 쓰는 문법만, 각주·이미지 등이 필요해지면 라이브러리로
+const inl = t => { const code = []; // 코드 조각은 자리표시로 빼 두었다가 마지막에 넣는다(코드 안 * 는 그대로, ** 안의 코드도 살림)
+  return esc(t.replace(/`([^`\n]+)`/g, (_, c) => `\u0000${code.push(c) - 1}\u0000`))
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s](?:[^*]*?[^*\s])?)\*(?![*\w])/g, '$1<i>$2</i>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(code[i])}</code>`); };
+const LI = /^(\s*)([-*+•]|(\d+)[.)])\s+(.*)$/, ROW = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+function md(src) {
+  const L = String(src || '').replace(/\r/g, '').split('\n'), out = [];
+  for (let i = 0; i < L.length;) {
+    const l = L[i];
+    let m;
+    if ((m = l.match(/^\s*(```|~~~)/))) {
+      const body = []; for (i++; i < L.length && !L[i].trim().startsWith(m[1]); i++) body.push(L[i]);
+      i++; out.push(`<pre><code>${esc(body.join('\n'))}</code></pre>`);
+    } else if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) { out.push(`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`); i++; }
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; }
+    else if (l.includes('|') && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[i + 1] || '')) {
+      const head = ROW(l), rows = []; for (i += 2; i < L.length && L[i].includes('|') && L[i].trim(); i++) rows.push(ROW(L[i]));
+      out.push(`<table><tr>${head.map(c => `<th>${inl(c)}</th>`).join('')}</tr>${rows.map(r => `<tr>${head.map((_, j) => `<td>${inl(r[j] || '')}</td>`).join('')}</tr>`).join('')}</table>`);
+    } else if (/^\s*>/.test(l)) {
+      const q = []; for (; i < L.length && /^\s*>/.test(L[i]); i++) q.push(L[i].replace(/^\s*>\s?/, ''));
+      out.push(`<blockquote>${md(q.join('\n'))}</blockquote>`);
+    } else if (LI.test(l)) {
+      const items = [];
+      for (; i < L.length; i++) {
+        const x = L[i].match(LI);
+        if (x) items.push({ ind: x[1].replace(/\t/g, '  ').length, num: x[3], text: x[4] });
+        else if (L[i].trim() && /^\s/.test(L[i])) items[items.length - 1].text += '<br>' + L[i].trim();
+        else break;
+      }
+      out.push(listHtml(items));
+    } else if (!l.trim()) i++;
+    else {
+      const p = []; for (; i < L.length && L[i].trim() && !/^\s*(```|~~~|#{1,6}\s|>)/.test(L[i]) && !LI.test(L[i]); i++) p.push(L[i]);
+      out.push(`<p>${p.map(inl).join('<br>')}</p>`);
+    }
+  }
+  return out.join('');
+}
+function listHtml(items) {
+  let i = 0, h = '';
+  const li = t => t.split('<br>').map(inl).join('<br>');
+  const build = ind => {
+    const ord = items[i].num != null, open = ord ? `<ol start="${+items[i].num}">` : '<ul>';
+    let s = open;
+    while (i < items.length && items[i].ind >= ind) {
+      if (items[i].ind > ind) { s = s.replace(/<\/li>$/, '') + build(items[i].ind) + '</li>'; continue; }
+      s += `<li>${li(items[i].text)}</li>`; i++;
+    }
+    return s + (ord ? '</ol>' : '</ul>');
+  };
+  while (i < items.length) h += build(items[i].ind);
+  return h;
+}
 function splitAns(t, k) {
   let m = t.match(/^([\s\S]*?)\n\s*-{3,}\s*\n([\s\S]*)$/), sum = t, more = '';
   if (m) [sum, more] = [m[1], m[2]];
   else if (t.length > 200 && t.includes('\n\n')) { const i = t.indexOf('\n\n'); [sum, more] = [t.slice(0, i), t.slice(i + 2)]; }
-  sum = `<div class="atext">${esc(sum.trim())}</div>`;
-  return more.trim() ? sum + `<details class="more" data-more="${esc(k)}" ${moreOpen.has(k) ? 'open' : ''}><summary>상세 설명</summary><div class="atext">${esc(more.trim())}</div></details>` : sum;
+  if ((sum.match(/^\s*```/gm) || []).length % 2) [sum, more] = [t, ''];  // 코드 블록 중간에서 자르지 않는다
+  sum = `<div class="atext">${md(sum.trim())}</div>`;
+  return more.trim() ? sum + `<details class="more" data-more="${esc(k)}" ${moreOpen.has(k) ? 'open' : ''}><summary>상세 설명</summary><div class="atext">${md(more.trim())}</div></details>` : sum;
 }
 document.addEventListener('toggle', e => { const k = e.target.dataset?.more; if (k) e.target.open ? moreOpen.add(k) : moreOpen.delete(k); }, true);
 function toast(kind, title, body, key) {

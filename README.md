@@ -31,6 +31,7 @@ npm test                                 # 로그인 잠금 확인
 - `LEAD_DIR` — 총괄 세션을 띄우는 폴더 이름(`~/project/<이름>`). 이 폴더의 세션이 「총괄」로 보인다.
 - `AGENT_NICKNAMES` — 서브에이전트 type 별 화면 이름. 예: `web:웹,api:백엔드`
 - `READONLY_AGENTS` — 읽기 전용 표시를 붙일 서브에이전트 type. 예: `api`
+- `AGENT_GROUPS` — 서브에이전트 묶음(type 접두어:묶음 이름). 조직도에서 세션 → 묶음 → 서브로 그린다. 예: `shop-:쇼핑`
 - `SERVER_NAME` — 화면에 보이는 서버 이름. 비우면 `SERVER`
 - 개발 서버 미리보기는 `previews.example.json` 을 `previews.json` 으로 복사해서 쓴다.
 ## 배경 이미지 · 파비콘

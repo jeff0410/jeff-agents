@@ -394,11 +394,11 @@ async function sysStats() {
   let mi = ''; try { mi = readFileSync('/proc/meminfo', 'utf8'); } catch {}
   return { cpu, cores: cpus().length, mem: memInfo(mi), gpu: await gpuInfo() };
 }
-// .env → 화면 설정: LEAD_DIR=총괄 폴더 이름, AGENT_NICKNAMES=type:별칭,..., READONLY_AGENTS=type,..., SERVER_NAME=화면의 서버 이름
+// .env → 화면 설정: LEAD_DIR=총괄 폴더 이름, AGENT_NICKNAMES=type:별칭,..., READONLY_AGENTS=type,..., AGENT_GROUPS=type접두어:묶음이름,..., SERVER_NAME=화면의 서버 이름
 export function uiConfig(cfg) {
   const list = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
-  const nick = Object.fromEntries(list(cfg.AGENT_NICKNAMES).map(x => x.split(':').map(y => y.trim())).filter(([k, v]) => k && v));
-  return { lead: String(cfg.LEAD_DIR || '').trim(), nick, ro: list(cfg.READONLY_AGENTS), name: String(cfg.SERVER_NAME || '').trim() };
+  const pairs = v => Object.fromEntries(list(v).map(x => x.split(':').map(y => y.trim())).filter(([k, v]) => k && v));
+  return { lead: String(cfg.LEAD_DIR || '').trim(), nick: pairs(cfg.AGENT_NICKNAMES), ro: list(cfg.READONLY_AGENTS), groups: pairs(cfg.AGENT_GROUPS), name: String(cfg.SERVER_NAME || '').trim() };
 }
 // /api/oauth/usage 응답 → [{label, used, resets_at}]
 export function usageLimits(u) {
