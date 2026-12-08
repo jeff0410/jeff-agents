@@ -247,7 +247,9 @@ body.noleft .left{display:none}
 .fsel{border:1px solid var(--line2);border-radius:8px;background:var(--card);max-height:220px;overflow:auto;margin-top:-4px;margin-bottom:12px}
 .fsel button{display:block;width:100%;text-align:left;padding:7px 10px;font-size:13px;border-bottom:1px solid var(--line)}
 .fsel button:hover{background:rgba(54,249,246,.08);color:var(--text)}
-.fsel .up{color:var(--cyan)}.fsel .none{padding:10px;color:var(--dim);font-size:12px}
+.fsel .up{color:var(--cyan)}
+.mkrow{display:flex;gap:8px;margin:-4px 0 12px}.mkrow input{flex:1;min-width:0}
+.mkrow button{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);color:var(--sub);white-space:nowrap}.mkrow button:hover{border-color:var(--cyan);color:var(--text)}.fsel .none{padding:10px;color:var(--dim);font-size:12px}
 .crow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
 .target{background:var(--card);border:1px solid var(--line2);border-radius:7px;height:28px;padding:0 6px;color:var(--text);outline:none}
 .send{height:34px;padding:0 14px;border-radius:9px;background:linear-gradient(90deg,var(--hot),#c73cff);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px}
@@ -743,6 +745,7 @@ document.body.insertAdjacentHTML('beforeend', `<dialog class="nsdlg" id="nsDlg">
   <label>이름 (영문 소문자 · 숫자 · -)<input id="nsName" required pattern="[a-z0-9][a-z0-9-]{0,30}" placeholder="예: web-fix"></label>
   <label>폴더 (아래에서 눌러 들어가거나 직접 입력)<input id="nsDir" required list="nsDirs" placeholder="/home/me/project/..."><datalist id="nsDirs"></datalist></label>
   <div class="fsel" id="nsLs"></div>
+  <div class="mkrow"><input id="nsNew" placeholder="이 폴더 안에 새 폴더 이름" maxlength="64"><button type="button" id="nsMk">+ 새 폴더</button></div>
   <label>모델<select id="nsModel"></select></label>
   <div class="row"><button value="cancel" formnovalidate>취소</button><button class="new" value="ok" id="nsOk">시작</button></div>
 </form></dialog>`);
@@ -771,6 +774,13 @@ async function nsGo(dir) {
   return true;
 }
 $('#nsDir').addEventListener('change', () => nsGo($('#nsDir').value.trim()));
+// 지금 보고 있는 폴더 안에 새 폴더를 만들고 그 안으로 들어간다
+async function nsMk() {
+  const dir = $('#nsDir').value.trim(), name = $('#nsNew').value.trim(); if (!name) return $('#nsNew').focus();
+  if (await act('/api/mkdir', { dir, name })) { $('#nsNew').value = ''; await nsGo(dir.replace(/\/$/, '') + '/' + name); toast('', '폴더 만듦', name); }
+}
+$('#nsMk').onclick = nsMk;
+$('#nsNew').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); nsMk(); } });
 $('#nsForm').onsubmit = async e => {
   if (e.submitter?.value !== 'ok') return;
   e.preventDefault();
