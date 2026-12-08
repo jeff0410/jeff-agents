@@ -454,8 +454,7 @@ function items() {
     for (const ty of types) {
       const a = insts.filter(i => i.type === ty).sort((p, q) => q.last - p.last)[0] || null;
       const g = Object.keys(GROUPS).find(p => ty.startsWith(p));
-      // 묶음 키에는 ':' 가 없어 클릭해도 상세로 가지 않는다
-      const pk = g ? `g-${s.id}-${g}` : 's:' + s.id;
+      const pk = g ? `g:${s.id}:${g}` : 's:' + s.id;
       const it = { kind: 'a', key: `a:${s.id}:${ty}`, sid: s.id, s, x: a, type: ty, nm: NICK[ty] || ty, st: a ? stOf(a) : 'idle', count: (s.dispatch || {})[ty] || 0, pk };
       out.push(it);
       if (g) (grps[pk] ||= { kind: 'g', key: pk, sid: s.id, s, x: null, nm: GROUPS[g], kids: [], count: 0, pk: 's:' + s.id }).kids.push(it);
@@ -622,10 +621,12 @@ function renderPanel(all) {
       <span class="sp"></span>${canStop ? '<button class="pbtn stop" id="stopBtn">■ 멈추기 (Esc)</button>' : ''}</div>
     <div class="pmeta">${it.kind === 's'
       ? `<select class="tag msel" id="msel" title="모델 바꾸기 — 이 세션에만 적용돼요" ${st === 'run' || st === 'appr' ? 'disabled' : ''}>${modelOpts(s.model)}</select><span class="tag">${esc(s.mode || '')}</span><span class="mono">${esc(s.cwd)}</span><span>· tmux ${esc(s.tmux || '?')} ${esc(s.pane)}</span>`
+      : it.kind === 'g' ? `<span>${esc(sessName(s))} 세션의 묶음 · ${it.kids.map(k => esc(k.nm)).join(' · ')}</span>${it.count ? `<span style="color:var(--pink)">· 지시 ${it.count}회</span>` : ''}`
       : `<span class="tag">${esc(it.type)}</span>${RO[it.type] ? '<span class="tag ro">READ-ONLY · 수정·커밋 차단</span>' : ''}<span>· ${esc(sessName(s))} 세션의 서브에이전트</span>${it.count ? `<span style="color:var(--pink)">· 지시 ${it.count}회</span>` : ''}`}</div>
     <div class="tabs"><button data-t="now" class="${tab === 'now' ? 'on' : ''}">지금</button><button data-t="files" class="${tab === 'files' ? 'on' : ''}">변경 파일<em>${files.length} · <span class="plus">+${fa}</span> <span class="minus">−${fr}</span></em></button><button data-t="cmds" class="${tab === 'cmds' ? 'on' : ''}">명령<em>${cmds.length}</em></button></div>`;
   let h = '';
-  if (!x) h = `<div class="empty">아직 호출되지 않았어요.<br>총괄에게 "${esc(it.nm)}에게 …" 처럼 지시하면 여기서 진행이 보여요.</div>`;
+  if (it.kind === 'g') h = it.kids.map(k => `<div class="bubble"><small>${esc(k.nm)}${RO[k.type] ? ' · READ-ONLY' : ''} · ${LBL[k.st]}</small>${esc((k.x?.task || '아직 호출되지 않았어요').slice(0, 300))}</div>`).join('');
+  else if (!x) h = `<div class="empty">아직 호출되지 않았어요.<br>총괄에게 "${esc(it.nm)}에게 …" 처럼 지시하면 여기서 진행이 보여요.</div>`;
   else if (tab === 'now') {
     const ask = it.kind === 's' ? x.prompt : x.task;
     if (ask) h += `<div class="bubble"><small>${it.kind === 's' ? '나 → ' + esc(it.nm) : esc(sessName(s)) + ' → ' + esc(it.nm)}</small>${esc(ask.slice(0, 1500))}</div>`;
@@ -664,7 +665,8 @@ function renderPanel(all) {
   const t = $('#target'), cur = t.value;
   t.innerHTML = snap.sessions.map(z => `<option value="${esc(z.id)}">${esc(sessName(z))}${z.tmux ? ' · ' + esc(z.tmux) : ''}</option>`).join('');
   t.value = t.dataset.manual && snap.sessions.some(z => z.id === cur) ? cur : it.sid;
-  $('#chint').innerHTML = it.kind === 'a' ? `${esc(it.nm)}는 서브에이전트라 직접 입력할 수 없어요. 보내면 <b>${esc(sessName(s))}</b>에게 "${esc(it.nm)}(${esc(it.type)}) 에이전트에게:" 를 붙여 전달해요.`
+  $('#chint').innerHTML = it.kind === 'g' ? `${esc(it.nm)}는 묶음이라 직접 입력할 수 없어요. 보내면 <b>${esc(sessName(s))}</b>에게 "${esc(it.nm)} 팀에게:" 를 붙여 전달하고, 총괄이 맞는 서브에이전트에 나눠 맡겨요.`
+    : it.kind === 'a' ? `${esc(it.nm)}는 서브에이전트라 직접 입력할 수 없어요. 보내면 <b>${esc(sessName(s))}</b>에게 "${esc(it.nm)}(${esc(it.type)}) 에이전트에게:" 를 붙여 전달해요.`
     : st === 'appr' ? '⏸ 승인을 기다리는 중이에요. 위에서 먼저 허용/거절하세요.' : st === 'run' ? '작업 중이에요. 보내면 Claude 가 지금 일을 마친 뒤 이어서 처리해요.' : '';
 }
 function renderLog() {
@@ -720,7 +722,8 @@ function decide(k) {
 async function send() {
   const v = $('#input').value.trim(); if (!v) return;
   const it = byKey(sel), sid = $('#target').value; if (!sid) return toast('appr', '받을 세션이 없어요', '');
-  const text = it && it.kind === 'a' && it.sid === sid ? `${it.nm}(${it.type}) 에이전트에게: ${v}` : v;
+  const text = it && it.sid === sid && it.kind === 'g' ? `${it.nm} 팀(${it.kids.map(k => `${k.nm}=${k.type}`).join(', ')})에게: ${v}`
+    : it && it.kind === 'a' && it.sid === sid ? `${it.nm}(${it.type}) 에이전트에게: ${v}` : v;
   if (await act('/api/send', { session: sid, text })) { $('#input').value = ''; grow(); toast('', '보냈어요', text.slice(0, 80)); }
 }
 /* ---------- 화면 확인 (개발 서버 미리보기) ---------- */
