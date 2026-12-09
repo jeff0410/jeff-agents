@@ -69,6 +69,8 @@ export function verifyTotp(secret, code, now = Date.now(), lastUsed = -1) {
 
 export function createApp(cfg) {
   const sessions = new Map(); // token -> 만료 시각(ms)
+  // 마우스·키보드를 20분(IDLE_MIN) 동안 안 쓰면 세션을 끊는다. 화면이 활동할 때 /api/alive 로 알린다(폴링·SSE 는 활동이 아니다).
+  const seen = new Map(), IDLE_MS = (+cfg.IDLE_MIN || 20) * 60e3; // token -> 마지막 활동 시각(ms)
   const pending = new Map();  // 비밀번호 통과 토큰 -> { exp, tries, secret? }
   const fails = new Map();    // ip -> { n, first }
   const secure = cfg.COOKIE_SECURE === '1';
@@ -127,7 +129,7 @@ export function createApp(cfg) {
   const authed = req => {
     const t = cookies(req).dash_sid, exp = t && sessions.get(t);
     if (!exp) return false;
-    if (exp < Date.now()) { sessions.delete(t); return false; }
+    if (exp < Date.now() || Date.now() - (seen.get(t) || 0) > IDLE_MS) { sessions.delete(t); seen.delete(t); return false; }
     return true;
   };
   const pendingOf = req => {
@@ -166,7 +168,7 @@ export function createApp(cfg) {
     if (preToken) pending.delete(preToken);
     fails.delete(ipOf(req));
     const t = randomBytes(32).toString('hex');
-    sessions.set(t, Date.now() + SESSION_TTL * 1000);
+    sessions.set(t, Date.now() + SESSION_TTL * 1000); seen.set(t, Date.now());
     console.log(`[login] 성공 ip=${ipOf(req)}`);
     res.setHeader('Set-Cookie', [cookieStr('dash_sid', t, SESSION_TTL), cookieStr('dash_pre', '', 0)]);
     return go(res, '/');
@@ -296,12 +298,13 @@ export function createApp(cfg) {
       }
 
       if (path === '/logout' && req.method === 'POST') {
-        sessions.delete(cookies(req).dash_sid);
+        sessions.delete(cookies(req).dash_sid); seen.delete(cookies(req).dash_sid);
         return go(res, '/login', { 'Set-Cookie': cookieStr('dash_sid', '', 0) });
       }
 
       if (!authed(req)) return isGet && path === '/' ? go(res, '/login') : send(res, 401, 'login required');
 
+      if (path === '/api/alive' && req.method === 'POST') { seen.set(cookies(req).dash_sid, Date.now()); return send(res, 200, '{"ok":true}', { 'Content-Type': 'application/json' }); }
       if (path === '/api/ls' && isGet) {
         try { return send(res, 200, JSON.stringify(lsDir(new URL(req.url, 'http://x').searchParams.get('dir'))), { 'Content-Type': 'application/json' }); }
         catch (e) { return send(res, 400, JSON.stringify({ error: e.message }), { 'Content-Type': 'application/json' }); }

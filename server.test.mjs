@@ -97,6 +97,19 @@ test('OTP 를 5번 틀리면 처음부터, IP 는 잠긴다', async () => {
   });
 });
 
+test('마우스·키보드를 안 쓰면 정해진 시간 뒤 로그아웃되고, 활동을 알리면 유지된다', async () => {
+  await withServer({ ...newCfg(), IDLE_MIN: String(0.4 / 60) }, async base => { // 0.4초
+    const r1 = await post(base, '/login', { user: 'admin', password: PW }), pre = ck(r1, 'dash_pre');
+    const secret = (await (await fetch(base + '/login/setup', { headers: { cookie: pre } })).text()).match(/secret=([A-Z2-7]+)/)[1];
+    const sid = ck(await post(base, '/login/setup', { code: nowCode(secret) }, { cookie: pre }), 'dash_sid');
+    const st = () => fetch(base + '/api/state', { headers: { cookie: sid } }).then(r => r.status);
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    await wait(250); assert.equal((await post(base, '/api/alive', {}, { cookie: sid })).status, 200);
+    await wait(250); assert.equal(await st(), 200);   // 활동 뒤 0.25초 — 유지, 상태 조회는 활동으로 치지 않는다
+    await wait(250); assert.equal(await st(), 401);   // 마지막 활동 뒤 0.5초 — 끊김
+  });
+});
+
 test('같은 주소에서 보낸 로그인은 통과하고, 다른 사이트에서 보낸 건 거절한다', () => withServer(newCfg(), async base => {
   assert.equal((await post(base, '/login', { user: 'admin', password: PW }, { Origin: base })).headers.get('location'), '/login/setup');
   assert.equal((await post(base, '/login', { user: 'admin', password: PW }, { Origin: 'https://evil.example' })).status, 403);
