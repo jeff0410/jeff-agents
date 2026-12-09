@@ -839,6 +839,8 @@ const inl = t => { const code = []; // 코드 조각은 자리표시로 빼 두�
   return esc(t.replace(/`([^`\n]+)`/g, (_, c) => `\u0000${code.push(c) - 1}\u0000`))
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s](?:[^*]*?[^*\s])?)\*(?![*\w])/g, '$1<i>$2</i>')
     .replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    // 그냥 적힌 주소도 링크로. 끝의 문장부호·괄호·한글은 주소에서 뺀다. 이미 링크(href="… / >…)인 것은 건너뛴다.
+    .replace(/(?<![">=\w])https?:\/\/[^\s<"'()\[\]{}「」『』가-힣]+/g, u => { const m = u.match(/^(.*?)([.,;:!?]*)$/); return `<a href="${m[1]}" target="_blank" rel="noopener">${m[1]}</a>${m[2]}`; })
     .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(code[i])}</code>`); };
 const CPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 // 복사: 코드 블록은 그 코드만, 답변 머리의 버튼은 답변 원문(마크다운) 전체
