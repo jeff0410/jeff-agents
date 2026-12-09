@@ -314,6 +314,7 @@ export function createApp(cfg) {
         const list = await Promise.all(previews().map(async p => ({ name: p.name, url: `${scheme}://${p.name}.${pvDomain}/`, up: await isUp(p.port) })));
         return send(res, 200, JSON.stringify(pvDomain ? list : []), { 'Content-Type': 'application/json' });
       }
+      if (path === '/api/history' && isGet) return send(res, 200, JSON.stringify(store.hist(new URL(req.url, 'http://x').searchParams.get('session'))), { 'Content-Type': 'application/json' });
       if (path === '/api/state' && isGet) return send(res, 200, JSON.stringify(store.snapshot()), { 'Content-Type': 'application/json' });
       if (path === '/events' && isGet) {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', 'X-Content-Type-Options': 'nosniff' });
