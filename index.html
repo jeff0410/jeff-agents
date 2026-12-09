@@ -184,7 +184,7 @@ select.tag:disabled{cursor:default;opacity:.7}
 .bigst.idle{color:var(--violet);border-color:var(--line2)} .bigst.done{color:var(--green);border-color:rgba(114,241,184,.5)}
 .pbtn{height:30px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .pbtn:hover{color:var(--text);border-color:var(--cyan)}
-.hbtn{align-self:center}.bubble.old,.answer.old{opacity:.75}.hsep{align-self:center;font-size:11px;color:var(--dim);letter-spacing:.1em}
+.bubble.old,.answer.old{opacity:.75}.hsep{align-self:center;font-size:11px;color:var(--dim);letter-spacing:.1em}
 .pbtn.stop{color:var(--red);border-color:rgba(254,68,80,.5)}
 .pmeta{display:flex;gap:8px;margin-top:8px;font-size:12px;color:var(--dim);align-items:center;flex-wrap:wrap}
 .tabs{display:flex;gap:2px;margin-top:12px}
@@ -650,9 +650,11 @@ function renderPanel(all) {
   } else {
     h = cmds.length ? cmds.slice().reverse().map(c => `<div class="cmd ${c.st === 'fail' ? 'fail' : ''}"><div class="top">${tIcon(c)}<span>${c.st === 'run' ? '실행 중' : c.st === 'fail' ? '중단됨' : '끝남'}</span><span class="sp"></span><span>${hhmm(c.t)}${c.ms ? ` · ${(c.ms / 1000).toFixed(1)}s` : ''}</span></div><pre class="mono">$ ${esc(c.arg)}</pre>${c.out ? `<div class="out mono">${esc(c.out)}</div>` : ''}</div>`).join('') : '<div class="empty">실행한 명령이 없어요</div>';
   }
-  const pb = $('#pbody'), keep = pb.dataset.k === sel + tab ? pb.scrollTop : 0;
+  // 지금 탭은 맨 아래(최신)에 붙여 두고, 위로 스크롤하면 이전 대화가 보인다. 위로 올려 읽는 중이면 위치를 지킨다.
+  const pb = $('#pbody'), same = pb.dataset.k === sel + tab, keep = pb.scrollTop,
+    stick = tab === 'now' && (!same || pb.scrollHeight - pb.scrollTop - pb.clientHeight < 40);
   const fb = $('#apfb') ? $('#apfb').value : '';
-  pb.innerHTML = h; pb.dataset.k = sel + tab; pb.scrollTop = keep;
+  pb.innerHTML = h; pb.dataset.k = sel + tab; pb.scrollTop = stick ? pb.scrollHeight : same ? keep : 0;
   if ($('#apfb')) $('#apfb').value = fb;
   $('#ph').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   pb.querySelectorAll('.file .fh').forEach(b => b.onclick = () => { const p = b.parentNode.dataset.p; openFiles.has(p) ? openFiles.delete(p) : openFiles.add(p); b.parentNode.classList.toggle('open'); });
@@ -841,8 +843,8 @@ const inl = t => { const code = []; // 코드 조각은 자리표시로 빼 두�
 const CPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 // 복사: 코드 블록은 그 코드만, 답변 머리의 버튼은 답변 원문(마크다운) 전체
 const ansRaw = new Map();
-// 이전 대화: 버튼을 누르면 서버가 대화 기록 파일에서 읽어 온다. 새 지시가 오면 다시 읽는다.
-const hist = new Map(), histOpen = new Set(), histBusy = new Set();
+// 이전 대화: 서버가 대화 기록 파일에서 읽어 와 지금 대화 위에 붙인다. 위로 스크롤하면 보인다. 새 지시가 오면 다시 읽는다.
+const hist = new Map(), histBusy = new Set();
 async function loadHist(id, p) {
   if (histBusy.has(id)) return; histBusy.add(id);
   try { const r = await fetch('/api/history?session=' + encodeURIComponent(id)); hist.set(id, { p, l: r.ok ? await r.json() : [] }); }
@@ -851,25 +853,19 @@ async function loadHist(id, p) {
 }
 function histHtml(it, x) {
   const id = it.sid;
-  if (!histOpen.has(id)) return `<button class="pbtn hbtn" data-hist="${esc(id)}">↑ 이전 대화 보기</button>`;
   const hs = hist.get(id);
   if (!hs || hs.p !== x.prompt) loadHist(id, x.prompt);
-  if (!hs) return '<div class="empty">이전 대화를 불러오는 중…</div>';
+  if (!hs) return '';
   const l = hs.l.slice(), cur = (x.prompt || '').trim().slice(0, 200);
   if (cur && l.length && l[l.length - 1].prompt.trim().slice(0, 200) === cur) l.pop(); // 맨 끝은 아래 '지금'과 같다
   const when = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-  return `<button class="pbtn hbtn" data-hist="${esc(id)}">↓ 이전 대화 접기</button>` + (l.length ? l.map((t, i) => {
+  if (!l.length) return '';
+  return '<div class="hsep">— 이전 대화 —</div>' + l.map((t, i) => {
     const k = `h:${id}:${i}`; ansRaw.set(k, t.answer);
     return `<div class="bubble old"><small>나 → ${esc(it.nm)} · ${when(t.t)}</small>${esc(t.prompt.slice(0, 1500))}</div>`
       + (t.answer ? `<div class="answer old"><div class="ah2"><span class="lbl">CLAUDE</span><button class="cpy" type="button" data-ans="${esc(k)}" title="답변 전체 복사">${CPY}</button></div>${splitAns(t.answer, k)}</div>` : '');
-  }).join('') : '<div class="empty">이전 대화가 없어요.</div>') + '<div class="hsep">— 지금 —</div>';
+  }).join('') + '<div class="hsep">— 지금 —</div>';
 }
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-hist]'); if (!b) return;
-  const id = b.dataset.hist;
-  if (!histOpen.delete(id)) histOpen.add(id);
-  render();
-});
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch {}
   const ta = Object.assign(document.createElement('textarea'), { value: t }); document.body.append(ta); ta.select();
