@@ -196,6 +196,17 @@ test('모델은 정해진 것만, 쉬는 세션에서만 바꾸고, 전역 기�
   writeFileSync(tr, '{"message":{"model":"claude-opus-5-5"}}\n{"message":{"model":"<synthetic>"}}\n{"message":{"model":"claude-haiku-5-5"}}\n');
   assert.equal(lastModel(tr), 'claude-haiku-5-5');
   assert.equal(lastModel(join(dir, 'none')), '');
+  const { history } = await import('./agents.mjs');
+  const hf = join(dir, 'h.jsonl'), J = o => JSON.stringify(o);
+  writeFileSync(hf, [J({ type: 'user', message: { content: '첫 질문' }, timestamp: '2026-12-09T01:00:00Z' }),
+    J({ type: 'assistant', message: { content: [{ type: 'tool_use' }] } }),
+    J({ type: 'user', message: { content: [{ type: 'tool_result' }] } }),
+    J({ type: 'assistant', message: { content: [{ type: 'text', text: '첫 답' }] } }),
+    J({ type: 'user', message: { content: '<task-notification>x' } }),
+    J({ type: 'user', isMeta: true, message: { content: 'meta' } }),
+    J({ type: 'user', message: { content: [{ type: 'text', text: '둘째' }, { type: 'image' }] } })].join('\n'));
+  assert.deepEqual(history(hf).map(t => [t.prompt, t.answer]), [['첫 질문', '첫 답'], ['둘째', '']]);
+  assert.deepEqual(history(join(dir, 'none')), []);
   const st = createStore({ settings: join(dir, 's.json') });
   st.ingest({ session_id: 'S1', cwd: dir, hook_event_name: 'Stop', transcript_path: tr }, '%1');
   assert.equal(st.snapshot().sessions[0].model, 'claude-haiku-5-5');

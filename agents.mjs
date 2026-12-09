@@ -21,6 +21,28 @@ export function lastModel(p) {
     } finally { closeSync(fd); }
   } catch { return ''; }
 }
+// 대화 기록 파일(끝 4MB)에서 지난 지시·답변 쌍을 읽는다. 시스템 알림·명령 출력(< 로 시작)은 뺀다.
+export function history(p, max = 20) {
+  let txt = '';
+  try {
+    const fd = openSync(p, 'r');
+    try { const n = fstatSync(fd).size, len = Math.min(n, 4 << 20), b = Buffer.alloc(len); readSync(fd, b, 0, len, n - len); txt = b.toString('utf8'); }
+    finally { closeSync(fd); }
+  } catch { return []; }
+  const turns = [];
+  for (const l of txt.split('\n')) {
+    let e; try { e = JSON.parse(l); } catch { continue; }
+    const c = e.message?.content;
+    if (e.type === 'user' && !e.isMeta) {
+      const t = typeof c === 'string' ? c : Array.isArray(c) && !c.some(x => x.type === 'tool_result') ? c.filter(x => x.type === 'text').map(x => x.text).join('\n') : '';
+      if (t.trim() && !/^\s*</.test(t)) turns.push({ t: Date.parse(e.timestamp) || 0, prompt: cut(t, 4000), answer: '' });
+    } else if (e.type === 'assistant' && turns.length && Array.isArray(c)) {
+      const t = c.filter(x => x.type === 'text').map(x => x.text).join('\n').trim();
+      if (t) turns[turns.length - 1].answer = cut(t, 6000);
+    }
+  }
+  return turns.slice(-max);
+}
 // /model 은 Claude Code 전역 기본값(settings.json 의 model)까지 바꾼다. 그 세션만 바뀌도록 원래 값으로 되돌린다.
 export function restoreDefault(file, before) {
   let now; try { now = JSON.parse(readFileSync(file, 'utf8')); } catch { return; }
@@ -120,6 +142,7 @@ export function createStore({ onChange = () => {}, capture = pane => tmux('captu
       S.set(e.session_id, s);
     }
     if (PANE.test(pane || '')) s.pane = pane;
+    if (e.transcript_path) s.tp = e.transcript_path;
     s.last = now();
     return s;
   }
@@ -257,5 +280,6 @@ export function createStore({ onChange = () => {}, capture = pane => tmux('captu
   async function stop(id) { const s = find(id); await tmux('send-keys', '-t', s.pane, 'Escape'); L(s, '멈춤 요청'); }
 
   const snapshot = () => ({ now: now(), sessions: [...S.values()].map(({ pendingTask, ...s }) => s), log: log.slice(-60), models: MODELS });
-  return { ingest, sync, send, approve, stop, setModel, snapshot, _S: S };
+  const hist = id => { const s = S.get(id); return s?.tp ? history(s.tp) : []; };
+  return { ingest, sync, send, approve, stop, setModel, snapshot, hist, _S: S };
 }
