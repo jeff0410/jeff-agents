@@ -1219,6 +1219,21 @@ setView(matchMedia('(max-width:560px)').matches ? 'grid' : 'graph');  // 폰에�
   };
   h.ondblclick = () => { set(0); try { localStorage.removeItem(K); } catch {} };
 })();
+// 20분 동안 마우스·키보드·터치가 없으면 로그아웃한다. 탭이 여러 개면 가장 최근 활동 기준(localStorage 공유).
+// 활동은 1분에 한 번 서버에 알린다 — 서버도 20분 지나면 세션을 끊으므로 창을 닫아 둔 뒤 다시 열어도 로그인부터 한다.
+(() => {
+  const IDLE = 20 * 60e3, K = 'dash_act';
+  let last = Date.now(), ping = 0;
+  const shared = () => { try { return Math.max(last, +localStorage.getItem(K) || 0); } catch { return last; } };
+  const alive = () => {
+    last = Date.now();
+    if (last - ping < 60e3) return;
+    ping = last; try { localStorage.setItem(K, String(last)); } catch {}
+    fetch('/api/alive', { method: 'POST' }).then(r => { if (r.status === 401) location.href = '/login'; }).catch(() => {});
+  };
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, alive, { passive: true, capture: true }));
+  setInterval(() => { if (Date.now() - shared() > IDLE) { const f = document.querySelector('form[action="/logout"]'); f ? f.submit() : (location.href = '/login'); } }, 15e3);
+})();
 </script>
 </body>
 </html>
