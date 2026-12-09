@@ -277,7 +277,15 @@ export function createStore({ onChange = () => {}, capture = pane => tmux('captu
     restoreDefault(settings, before);
     s.model = model; L(s, `모델 변경: ${model.replace(/^claude-/, '')}`); onChange();
   }
-  async function stop(id) { const s = find(id); await tmux('send-keys', '-t', s.pane, 'Escape'); L(s, '멈춤 요청'); }
+  // Esc 로 끊으면 Claude Code 는 Stop 훅을 보내지 않는다. 그대로 두면 화면이 계속 「작업 중」이라 여기서 대기로 돌린다.
+  // 끊기지 않고 계속 일하면 다음 훅이 다시 작업 중으로 바꾼다.
+  async function stop(id) {
+    const s = find(id); await tmux('send-keys', '-t', s.pane, 'Escape');
+    const cut = t => { t.feed.forEach(x => { if (x.st === 'run') x.st = 'fail'; }); t.tool = ''; t.arg = ''; };
+    cut(s); Object.values(s.agents).forEach(a => { if (a.status === 'run') { a.status = 'done'; cut(a); } });
+    s.status = 'idle'; s.approval = null; s.since = now();
+    L(s, '멈춤'); onChange();
+  }
 
   const snapshot = () => ({ now: now(), sessions: [...S.values()].map(({ pendingTask, ...s }) => s), log: log.slice(-60), models: MODELS });
   const hist = id => { const s = S.get(id); return s?.tp ? history(s.tp) : []; };
