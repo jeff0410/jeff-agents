@@ -319,9 +319,11 @@ body.noleft .left{display:none}
 .livebox .mono{color:var(--yellow);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---------- 반응형 ---------- */
-.panel{position:relative}
-.rsz{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:5}
-.rsz:hover,.rsz.on{background:linear-gradient(90deg,transparent 3px,var(--line) 3px,var(--line) 5px,transparent 5px)}
+.panel{position:relative;border-left-color:color-mix(in srgb,var(--line) 45%,transparent)}
+.rsz{position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:16px;height:48px;border-radius:8px;background:var(--card2);border:1px solid var(--line2);cursor:col-resize;z-index:5;display:grid;place-items:center;touch-action:none;transition:background .15s,border-color .15s}
+.rsz::before{content:"";width:4px;height:18px;border-left:2px solid var(--sub);border-right:2px solid var(--sub);opacity:.7}
+.rsz:hover,.rsz.on{background:var(--pink);border-color:var(--pink)}
+.rsz:hover::before,.rsz.on::before{border-color:#fff;opacity:1}
 body.rszing{cursor:col-resize;user-select:none}
 
 .left{width:clamp(220px,20vw,310px)}
@@ -403,7 +405,7 @@ body.rszing{cursor:col-resize;user-select:none}
   </section>
 
   <aside class="panel">
-    <div class="rsz" id="rsz" title="끌어서 너비 조절 · 더블클릭 기본값"></div>
+    <div class="rsz" id="rsz" title="좌우로 끌어서 너비 조절 · 더블클릭 기본값" role="separator" aria-orientation="vertical"></div>
     <div class="ph" id="ph"></div>
     <div class="pbody" id="pbody"></div>
     <div class="compose">
@@ -1203,7 +1205,7 @@ fetch('/api/config', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).ca
 connect();
 setView(matchMedia('(max-width:560px)').matches ? 'grid' : 'graph');  // 폰에선 조직도가 너무 작아져 라이브 그리드로 시작
 
-// 상세 패널 왼쪽 가장자리를 끌어 너비 조절, 더블클릭이면 기본값. 너비는 이 브라우저에만 저장.
+// 상세 패널 왼쪽 경계 가운데 손잡이를 끌어 너비 조절, 더블클릭이면 기본값. 너비는 이 브라우저에만 저장.
 (() => {
   const panel = document.querySelector('.panel'), h = $('#rsz'), K = 'panelW';
   const set = w => { panel.style.width = w ? Math.round(Math.min(Math.max(w, 320), innerWidth * 0.7)) + 'px' : ''; };
