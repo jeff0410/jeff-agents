@@ -949,7 +949,11 @@ function toast(kind, title, body, key) {
   el.onclick = () => { if (key) select(key); el.remove(); };
   $('#toasts').appendChild(el); setTimeout(() => el.remove(), 6000);
 }
-function select(k) { sel = k; tab = 'now'; $('#target').dataset.manual = ''; render(); const el = document.querySelector(`.sess[data-k="${CSS.escape(k)}"]`); el && el.scrollIntoView({ block: 'nearest' }); }
+// 세션마다 쓰던 지시를 따로 보관한다. 다른 세션을 누르면 그 세션의 입력이, 돌아오면 쓰던 내용이 다시 나온다(이 탭 안에서만).
+const drafts = {};
+function select(k) {
+  if (k !== sel) { const t = $('#input'); if (sel) drafts[sel] = t.value; t.value = drafts[k] || ''; grow(); }
+  sel = k; tab = 'now'; $('#target').dataset.manual = ''; render(); const el = document.querySelector(`.sess[data-k="${CSS.escape(k)}"]`); el && el.scrollIntoView({ block: 'nearest' }); }
 
 /* ---------- 보기 · 확대 · 단축키 · 팔레트 ---------- */
 function setView(v) { view = v; document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('#lgrid').hidden = v !== 'grid'; $('#stage').style.display = $('#zoom').style.display = $('#legend').style.display = v === 'graph' ? '' : 'none'; render(); if (v === 'graph') fit(); }
