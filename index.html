@@ -63,8 +63,9 @@ header{height:58px;flex:none;display:flex;align-items:center;gap:10px;padding:0 
 .usage .u.low .fill{background:#ff4d6d}
 .usage .u.low b{color:#ff4d6d}
 #sys{gap:12px}#sys .track{display:none}#sys .nm{font-size:11px;letter-spacing:.04em}
-@media (max-width:1800px){#sys .x{display:none}}@media (max-width:1440px){#sys{display:none}}
-@media (max-width:1360px){.usage .track{display:none}.usage{gap:10px}}
+@media (max-width:2100px){#sys .x{display:none}}@media (max-width:1440px){#sys{display:none}}
+@media (max-width:1800px){.usage .track{display:none}.usage{gap:10px}}
+@media (min-width:1181px) and (max-width:1360px){#usage .x{display:none}}
 @media (max-width:1180px){.usage .u .nm{display:none}.usage .u:not(:first-child){display:none}}
 .nsdlg{border:1px solid var(--line2);border-radius:14px;background:var(--bg2);color:var(--text);padding:20px;width:min(440px,calc(100vw - 32px))}
 .nsdlg::backdrop{background:rgba(10,6,18,.6);backdrop-filter:blur(3px)}
@@ -765,9 +766,10 @@ $('#pvBtn').onclick = openPreview;
 async function loadUsage() {
   const u = await fetch('/api/usage', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
   const at = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const hm = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   $('#usage').innerHTML = (u?.limits || []).map(l => {
     const left = Math.max(0, Math.min(100, Math.round(100 - l.used)));
-    return `<div class="u ${left < 20 ? 'low' : ''}" title="Claude Code ${esc(l.label)} 한도 · ${Math.round(l.used)}% 사용 · ${at(l.resets_at)} 초기화"><span class="nm">${esc(l.label)}</span><div class="track"><div class="fill" style="width:${left}%"></div></div><b>${left}%</b></div>`;
+    return `<div class="u ${left < 20 ? 'low' : ''}" title="Claude Code ${esc(l.label)} 한도 · ${Math.round(l.used)}% 사용 · ${at(l.resets_at)} 초기화"><span class="nm">${esc(l.label)}</span><div class="track"><div class="fill" style="width:${left}%"></div></div><b>${left}%</b>${l.label === '5시간' && l.resets_at ? `<span class="x">${hm(l.resets_at)} 갱신</span>` : ''}</div>`;
   }).join('');
 }
 loadUsage(); setInterval(loadUsage, 300000);
