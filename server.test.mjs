@@ -391,3 +391,13 @@ test('본 승인과 다른 승인이면 누르지 않는다', async () => {
   await assert.rejects(st.approve('S', 'yes', '', 1), /다른 승인/);
   assert.equal(st.snapshot().sessions[0].status, 'appr');
 });
+
+test('Flow MCP 호출 수: 훅으로 온 Flow 도구만 날짜별로 세고 다시 켜도 남는다', async () => {
+  const cfg = { ...newCfg(), DAY_FILE: join(mkdtempSync(join(tmpdir(), 'dash-')), 'day.json') };
+  await withServer(cfg, async base => {
+    const hook = (ev, tool) => fetch(base + '/hook', { method: 'POST', headers: { 'X-Hook-Token': 't' }, body: JSON.stringify({ session_id: 'S', cwd: '/tmp', hook_event_name: ev, tool_name: tool, tool_use_id: tool + ev, tool_input: {} }) });
+    for (const [e, n] of [['PreToolUse', 'mcp__claude_ai_flow__flow_search'], ['PostToolUse', 'mcp__claude_ai_flow__flow_search'], ['PreToolUse', 'mcp__flow__flow_get_post'], ['PreToolUse', 'Bash'], ['PreToolUse', 'mcp__notion__fetch']]) assert.equal((await hook(e, n)).status, 204);
+  });
+  const { createDay } = await import('./day.mjs');
+  assert.deepEqual(Object.values(createDay({ file: cfg.DAY_FILE }).flow()), [2]);
+});

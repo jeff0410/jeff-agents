@@ -8,7 +8,7 @@ import { homedir, cpus, totalmem, freemem } from 'node:os';
 import { execFile } from 'node:child_process';
 import { createStore, hookToken, tmux, MODELS } from './agents.mjs';
 import { createDay } from './day.mjs';
-import { flowCheck } from './flow.mjs';
+import { flowCheck, isFlow } from './flow.mjs';
 import { loadPreviews, previewOf, proxy, proxyUpgrade, isUp } from './preview.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -255,7 +255,7 @@ export function createApp(cfg) {
       if (path === '/healthz') return send(res, 200, 'ok');
       if (path === '/hook' && req.method === 'POST') {
         if (!loopback(req) || !same(req.headers['x-hook-token'] || '', hookTok)) return send(res, 403, 'forbidden');
-        try { store.ingest(JSON.parse(await readRaw(req, 2_000_000)), String(req.headers['x-tmux-pane'] || '')); } catch (e) { console.error('[hook]', e.message); }
+        try { const e = JSON.parse(await readRaw(req, 2_000_000)); if (e.hook_event_name === 'PreToolUse' && isFlow(e.tool_name)) day.flowCall(); store.ingest(e, String(req.headers['x-tmux-pane'] || '')); } catch (e) { console.error('[hook]', e.message); }
         return send(res, 204);
       }
       if (isGet && PUBLIC[path]) { const b = file(PUBLIC[path]); return b ? send(res, 200, b, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }) : send(res, 404, 'not found'); }
@@ -332,7 +332,7 @@ export function createApp(cfg) {
         if (!(from > 0 && to > from)) return send(res, 400, 'bad range');
         return send(res, 200, JSON.stringify(day.range(from, to)), { 'Content-Type': 'application/json' });
       }
-      if (path === '/api/flow' && isGet) return send(res, 200, JSON.stringify(flowLast), { 'Content-Type': 'application/json' });
+      if (path === '/api/flow' && isGet) return send(res, 200, JSON.stringify({ last: flowLast, days: day.flow() }), { 'Content-Type': 'application/json' });
       if (path === '/api/history' && isGet) return send(res, 200, JSON.stringify(store.hist(new URL(req.url, 'http://x').searchParams.get('session'))), { 'Content-Type': 'application/json' });
       if (path === '/api/state' && isGet) return send(res, 200, JSON.stringify(snapshot()), { 'Content-Type': 'application/json' });
       if (path === '/events' && isGet) {
@@ -364,7 +364,7 @@ export function createApp(cfg) {
           else if (path === '/api/queue') day.add((b.items || []).map(i => ({ ...i, tmux: store._S.get(i.session)?.tmux })), +b.at);
           else if (path === '/api/unqueue') day.cancel(b.id);
           else if (path === '/api/flow' && flowTool) {
-            flowBusy ||= flowCheck(flowTool, { bin: cfg.CLAUDE_BIN }).then(r => { flowLast = r; return r; }).finally(() => { flowBusy = null; });
+            flowBusy ||= flowCheck(flowTool, { bin: cfg.CLAUDE_BIN, onCall: day.flowCall }).then(r => { flowLast = r; return r; }).finally(() => { flowBusy = null; });
             await flowBusy;
           }
           else if (path === '/api/stop') await store.stop(b.session);
