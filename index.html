@@ -319,6 +319,48 @@ body.noleft .left{display:none}
 .livebox{border:1px solid transparent;border-radius:12px;background:var(--card);padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:13px}
 .livebox .mono{color:var(--yellow);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* ---------- 하루 흐름 · 오늘 한 일 · 내 업무 ---------- */
+:root{--dim:#a294c8;--runbg:#17505f;--apprbg:#8a2063;--stallbg:#6b3b1d;--donebg:#2b4a4a}
+header{background:var(--bg)!important;box-shadow:none!important}
+.logo{background:none!important;color:var(--pink)!important;filter:none!important;-webkit-text-fill-color:currentColor;white-space:nowrap}
+.sess.neon-run::before,.tile.neon-run::before{display:none}.sess.neon-run,.tile.neon-run{border-color:rgba(54,249,246,.45)}
+.new,.send{background:var(--hot)!important;color:#1b0713!important;box-shadow:none!important}
+.chip.alert{box-shadow:none}.timer,.live,.conn.ok{text-shadow:none!important}
+nav.seg{background:none;border:0;padding:0;gap:2px;backdrop-filter:none}nav.seg button{height:34px;border-radius:8px;padding:0 11px;font-size:14px}nav.seg button.on{box-shadow:none;font-weight:700}
+nav.seg button b{background:var(--hot);color:#1b0713;border-radius:9px;min-width:18px;padding:0 5px;font-size:12px;line-height:18px}
+.hbtn{height:34px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;white-space:nowrap;font-size:13.5px}.hbtn:hover:not(:disabled){border-color:var(--dim)}.hbtn:disabled{opacity:.6;cursor:default}
+.hbtn.go{background:var(--hot);border-color:var(--hot);color:#1b0713;font-weight:700}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;margin:12px}.fchips .chip{height:28px;padding:0 9px;font-size:12.5px}
+.page{flex:1;overflow:auto;padding:18px 20px}
+.find{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.find h1{font-size:22px;line-height:1.3}.note{font-size:13px;color:var(--dim)}
+.sx{overflow-x:auto}.tl{--n:140px;position:relative;min-width:680px}
+.lane{display:grid;grid-template-columns:var(--n) 1fr;border-top:1px solid var(--line)}.lane.ax{border:0}
+.lane>:first-child{position:sticky;left:0;z-index:3;background:var(--bg);text-align:left;padding:0 8px 0 6px;min-height:52px;display:flex;flex-direction:column;justify-content:center;line-height:1.35;min-width:0}
+.lane.ax>:first-child{min-height:26px}.lane .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.lane .stt{font-size:12.5px;white-space:nowrap}
+.lane.on>*{background:var(--card)!important}
+.trk{position:relative;height:52px;min-width:0}.ax .trk{height:26px}.ax .trk span{position:absolute;font-size:12.5px;color:var(--dim);white-space:nowrap;transform:translateX(-50%)}
+.job{position:absolute;top:12px;height:28px;border-radius:4px;font-size:12.5px;line-height:28px;padding:0 7px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.job.thin{padding:0}.job.run{background:var(--runbg)}.job.done{background:var(--donebg)}.job.stop{background:var(--card2)}
+.job.appr{background:var(--apprbg);pointer-events:none}.job.stall{background:repeating-linear-gradient(135deg,var(--stallbg) 0 5px,transparent 5px 8px);pointer-events:none}
+.job.q{border:1.5px dashed var(--dim);line-height:25px;color:var(--sub)}.job.q.err{border-color:var(--orange);color:var(--orange)}
+.lim .trk{height:92px}.lim svg{position:absolute;inset:0;width:100%;height:100%}.lim .lb{position:absolute;font-size:12.5px;white-space:nowrap;line-height:1.35}
+.nowl{position:absolute;top:24px;bottom:0;border-left:1.5px solid var(--hot)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 24px;color:var(--sub);font-size:12.5px}.key i{display:inline-block;position:static;width:20px;height:12px;margin-right:6px;vertical-align:-1px;padding:0;border-radius:3px}
+.page h2{font-size:15px}.asks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin-top:10px}
+.ask{border:1px solid var(--pink);border-radius:10px;background:var(--card);padding:12px 14px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.ask code{font:12.5px/1.55 "JetBrains Mono",monospace;background:var(--bg);border-radius:6px;padding:7px 9px;overflow-wrap:anywhere;max-height:120px;overflow:auto}
+.ask .bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.dayl{max-width:900px}.dayl section{display:grid;grid-template-columns:140px minmax(0,1fr);gap:6px 18px;padding:14px 0;border-top:1px solid var(--line)}.dayl h3{font-size:14.5px}
+.it{display:flex;gap:12px;align-items:center;padding-bottom:11px}.it:last-child{padding-bottom:0}.it .tm{flex:none;width:128px;font-size:12.5px;color:var(--dim)}.it .bd{flex:1;min-width:0;overflow-wrap:anywhere}.it a{color:var(--text)}
+.dt{height:34px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);padding:0 10px;color-scheme:dark}
+.tos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.tos button{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;font-size:12.5px;color:var(--sub);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tos button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+.bubble.q{border:1.5px dashed var(--dim);background:none}.bubble.q button{margin-left:8px;text-decoration:underline;color:var(--sub)}
+@media (max-width:1500px){header .conn .cx{display:none}}
+@media (max-width:1280px){.logo small{display:none}nav.seg button{padding:0 8px;font-size:13.5px}#usage .u:not(:first-child){display:none}}
+@media (max-width:1100px){header{height:auto!important;flex-wrap:wrap;padding:8px 14px!important;row-gap:6px}}
+@media (prefers-reduced-motion:reduce){.neon-run::before,.eq i,.flow,.spin,.bg-appr,.node.appr,.grid3d,.caret::after{animation:none!important}}
+
 /* ---------- 반응형 ---------- */
 .panel{position:relative;border-left-color:color-mix(in srgb,var(--line) 45%,transparent)}
 .rsz{position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:16px;height:48px;border-radius:8px;background:var(--card2);border:1px solid var(--line2);cursor:col-resize;z-index:5;display:grid;place-items:center;touch-action:none;transition:background .15s,border-color .15s}
@@ -341,11 +383,12 @@ body.rszing{cursor:col-resize;user-select:none}
   html,body{height:auto}body{overflow:auto}
   .body{flex-direction:column}
   .left{width:auto;max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}
-  .center{height:58vh;min-height:360px;flex:none}
+  .center{height:58vh;min-height:360px;flex:none}.center.pg{height:auto;min-height:0}.page{overflow:visible}.tl{--n:112px}
+  .hbtn,.tos button,nav.seg button,.dt{height:44px!important}
   .panel{width:auto;border-left:0;border-top:1px solid var(--line)}
   .pbody{overflow:visible;flex:none}
-  header{overflow-x:auto;scrollbar-width:none;padding:0 12px;gap:8px}header>*{flex:none}header::-webkit-scrollbar{display:none}
-  .toasts{left:12px;right:12px;top:66px}.toast{min-width:0;max-width:none}
+  nav.seg{order:9;width:100%;overflow-x:auto;scrollbar-width:none}nav.seg button{flex:none}
+  .toasts{left:12px;right:12px;top:12px}.toast{min-width:0;max-width:none}
   .act.open{height:40vh}
 }
 @media (max-width:560px){
@@ -357,38 +400,40 @@ body.rszing{cursor:col-resize;user-select:none}
   .ph,.pbody{padding-left:12px;padding-right:12px}
   .compose{padding:10px 12px 12px;position:sticky;bottom:0;background:var(--bg2);z-index:6}
   .cbox textarea{font-size:16px}               /* iOS 확대 방지 */
-  .crow .lbl{display:none}.target{flex:1;min-width:0}
+  #openPal{display:none}.page{padding:16px}.find h1{font-size:19px}.dayl section{grid-template-columns:minmax(0,1fr)}.it{flex-wrap:wrap;gap:2px 12px}.it .tm{width:100%}
   .pal{padding-top:8vh}
 }
 </style>
 <header>
   <button class="kbtn" id="leftBtn" title="세션 목록 열기/닫기">☰</button>
   <div class="logo">JEFF AGENTS<small id="srvname">SERVER</small></div>
-  <button class="chip" data-f="run"><span class="eq"><i></i><i></i><i></i></span>작업 중 <b id="nRun">0</b></button>
-  <button class="chip" data-f="appr" id="chAppr"><span class="dot bg-appr"></span>승인 필요 <b id="nAppr">0</b></button>
-  <button class="chip" data-f="stall"><span class="dot bg-stall"></span>응답 없음 <b id="nStall">0</b></button>
-  <button class="chip" data-f="idle"><span class="dot bg-idle"></span>대기 · 완료 <b id="nIdle">0</b></button>
+  <nav class="seg" aria-label="보기"><button data-v="flow">하루 흐름<b id="navAppr" hidden></b></button><button data-v="graph">조직도</button><button data-v="grid">출력 모아 보기</button><button data-v="day">오늘 한 일</button><button data-v="mine" id="navMine" hidden>내 업무</button></nav>
   <span class="sp"></span>
+  <button class="hbtn" id="flowBtn" hidden>Flow 내 업무 확인</button>
   <div class="usage" id="sys"></div>
   <div class="usage" id="usage"></div>
-  <button class="chip" id="pvBtn" title="개발 서버 화면을 여기서 봐요">▣ 화면 확인</button>
-  <button class="kbtn" id="openPal">명령 <kbd>⌘K</kbd></button>
-  <form method="post" action="/logout" style="display:contents"><button class="kbtn" title="로그아웃">⏻ 로그아웃</button></form>
-  <span class="conn" id="conn"><span class="dot"></span>연결 중</span>
+  <button class="hbtn" id="pvBtn" title="개발 서버 화면을 여기서 봐요">화면 확인</button>
+  <button class="kbtn" id="openPal" title="명령 찾기" aria-label="명령 찾기"><kbd>⌘K</kbd></button>
+  <form method="post" action="/logout" style="display:contents"><button class="kbtn" title="로그아웃" aria-label="로그아웃">⏻</button></form>
+  <span class="conn" id="conn"><span class="dot"></span><span class="cx">연결 중</span></span>
 </header>
 
 <div class="body">
   <aside class="left">
     <button class="new" id="nsBtn">+ 새 세션</button>
     <label class="search"><span style="color:var(--dim)">⌕</span><input id="q" placeholder="세션 · 에이전트 검색"><kbd>/</kbd></label>
+    <div class="fchips"><button class="chip" data-f="run"><span class="eq"><i></i><i></i><i></i></span>작업 중 <b id="nRun">0</b></button>
+<button class="chip" data-f="appr" id="chAppr"><span class="dot bg-appr"></span>승인 필요 <b id="nAppr">0</b></button>
+<button class="chip" data-f="stall"><span class="dot bg-stall"></span>응답 없음 <b id="nStall">0</b></button>
+<button class="chip" data-f="idle"><span class="dot bg-idle"></span>대기 · 완료 <b id="nIdle">0</b></button></div>
     <div class="list" id="list"></div>
   </aside>
 
   <section class="center">
-    <div class="ctool">
-      <div class="seg"><button data-v="graph" class="on">◇ 조직도</button><button data-v="grid">▦ 라이브 그리드</button></div>
+    <div class="page" id="page" hidden></div>
+    <div class="ctool" id="ctool">
       <span class="sp"></span>
-      <span class="keys" style="font-size:12px;color:var(--dim)"><kbd>G</kbd> 보기 전환 · <kbd>J</kbd><kbd>K</kbd> 이동 · <kbd>1</kbd> 허용 · <kbd>2</kbd> 항상 허용 · <kbd>Esc</kbd> 거절</span>
+      <span class="keys" style="font-size:12px;color:var(--dim)"><kbd>G</kbd> 다음 보기 · <kbd>J</kbd><kbd>K</kbd> 이동 · <kbd>1</kbd> 허용 · <kbd>2</kbd> 항상 허용 · <kbd>Esc</kbd> 거절</span>
     </div>
     <div class="canvas" id="canvas">
       <canvas class="bgimg" id="dots"></canvas><div class="grid3d"></div>
@@ -410,9 +455,10 @@ body.rszing{cursor:col-resize;user-select:none}
     <div class="ph" id="ph"></div>
     <div class="pbody" id="pbody"></div>
     <div class="compose">
+      <div class="tos" id="tos" role="group" aria-label="받는 세션"></div>
       <div class="cbox">
-        <textarea id="input" placeholder="지시 입력 — 받는 세션의 tmux 창에 그대로 입력돼요 · 캡처 붙여넣기 · 파일 끌어놓기 가능"></textarea>
-        <div class="crow"><span class="lbl">받는 세션</span><select class="target" id="target"></select><span class="sp"></span><span class="kh">Enter 보내기 · Shift+Enter 줄바꿈 (번호 이어짐)</span><button class="mic" id="mic" type="button" title="음성으로 입력 (다시 누르면 멈춤)">🎤</button><button class="send" id="send">보내기 ➤</button></div>
+        <textarea id="input" aria-label="지시 내용" placeholder="지시를 적어 주세요. 캡처 붙여넣기와 파일 끌어놓기도 돼요"></textarea>
+        <div class="crow"><select class="target" id="when" aria-label="보내는 때"></select><input class="target" type="datetime-local" id="whenAt" aria-label="예약 시각" style="color-scheme:dark" hidden><span class="sp"></span><span class="kh">Shift+Enter 줄바꿈</span><button class="mic" id="mic" type="button" title="음성으로 입력 (다시 누르면 멈춤)">🎤</button><button class="send" id="send">보내기</button></div>
       </div>
       <div class="chint" id="chint"></div>
     </div>
@@ -437,7 +483,7 @@ const RO = {}, GROUPS = {};  // GROUPS: type 접두어 → 묶음 이름 (조직
 let LEAD = '', SRV = 'SERVER';
 const LBL = { run: '작업 중', appr: '승인 필요', stall: '응답 없음', idle: '대기', done: '완료' };
 
-let snap = { now: Date.now(), sessions: [], log: [] }, skew = 0, sel = null, view = 'graph', tab = 'now', filter = null;
+let snap = { now: Date.now(), sessions: [], log: [] }, skew = 0, sel = null, view = 'flow', tab = 'now', filter = null;
 let scale = 1, tx = 0, ty = 0, fitted = false, manual = false, lastW = 0; // manual: 사용자가 확대·이동하면 자동 맞춤을 멈춘다
 const openFiles = new Set(), prevSt = {};
 const now = () => Date.now() + skew;
@@ -496,6 +542,7 @@ function renderHeader(all) {
   $('#nRun').textContent = c('run'); $('#nAppr').textContent = c('appr'); $('#nStall').textContent = c('stall'); $('#nIdle').textContent = c('idle') + c('done');
   $('#chAppr').classList.toggle('alert', c('appr') > 0);
   document.querySelectorAll('.chip[data-f]').forEach(b => b.classList.toggle('on', filter === b.dataset.f));
+  $('#navAppr').hidden = !c('appr'); $('#navAppr').textContent = c('appr');
   document.title = (c('appr') ? `(${c('appr')}) 승인 · ` : '') + 'JEFF AGENTS';
 }
 function card(it) {
@@ -647,6 +694,7 @@ function renderPanel(all) {
     if (st === 'run') h += `<div class="livebox neon-run" style="${syncD()}"><span class="spin"></span><b>${x.tool ? esc(x.tool) : '생각 중'}</b><span class="mono">${esc(x.arg || '')}</span></div>`;
     const ans = it.kind === 's' ? x.answer : x.result;
     if (ans) { ansRaw.set(it.key, ans); h += `<div class="answer"><div class="ah2"><span class="lbl">CLAUDE</span>${st === 'done' ? '<span class="ok">✓</span> 완료' : '마지막 답변'}<button class="cpy" type="button" data-ans="${esc(it.key)}" title="답변 전체 복사">${CPY}</button></div>${splitAns(ans, it.key)}</div>`; }
+    if (it.kind === 's') h += (snap.queue || []).filter(q => mineOf(s, q)).map(q => `<div class="bubble q"><small>${new Date(q.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })} ${hm(q.at)} ${q.err ? `<span class="c-stall">${esc(q.err)}</span>` : '에 보낼 예정'}<button type="button" data-unq="${esc(q.id)}">${q.err ? '지우기' : '예약 취소'}</button></small>${esc(q.text.slice(0, 600))}</div>`).join('');
     if (!h) h = '<div class="empty">대기 중이에요.</div>';
   } else if (tab === 'files') {
     h = files.length ? files.map(f => `<div class="file ${openFiles.has(f.path) ? 'open' : ''}" data-p="${esc(f.path)}"><div class="fh"><span class="car">▸</span><span class="mono">${esc(f.path.split('/').pop())}</span><span class="path mono">${esc(f.path)}</span><span class="mono"><span class="plus">+${f.a}</span> <span class="minus">−${f.r}</span></span></div><div class="diffw"><div class="diffi"><div class="diff">${f.diff.map(([k, t]) => `<div class="${k}">${k === 'a' ? '+ ' : k === 'r' ? '- ' : '  '}${esc(t)}</div>`).join('')}</div></div></div></div>`).join('') : `<div class="empty">이번 지시에서 바꾼 파일이 없어요${RO[it.type] ? ' (읽기 전용)' : ''}</div>`;
@@ -662,6 +710,7 @@ function renderPanel(all) {
   $('#ph').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   pb.querySelectorAll('.file .fh').forEach(b => b.onclick = () => { const p = b.parentNode.dataset.p; openFiles.has(p) ? openFiles.delete(p) : openFiles.add(p); b.parentNode.classList.toggle('open'); });
   pb.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => decide(b.dataset.ap));
+  pb.querySelectorAll('[data-unq]').forEach(b => b.onclick = () => act('/api/unqueue', { id: b.dataset.unq }));
   const sb = $('#stopBtn'); if (sb) sb.onclick = () => act('/api/stop', { session: it.sid });
   const ms = $('#msel'); if (ms) ms.onchange = async () => {
     ms.disabled = true;
@@ -669,9 +718,7 @@ function renderPanel(all) {
     else render();
   };
   // 받는 세션
-  const t = $('#target'), cur = t.value;
-  t.innerHTML = snap.sessions.map(z => `<option value="${esc(z.id)}">${esc(sessName(z))}${z.tmux ? ' · ' + esc(z.tmux) : ''}</option>`).join('');
-  t.value = t.dataset.manual && snap.sessions.some(z => z.id === cur) ? cur : it.sid;
+  renderTos(it);
   $('#chint').innerHTML = it.kind === 'g' ? `${esc(it.nm)}는 묶음이라 직접 입력할 수 없어요. 보내면 <b>${esc(sessName(s))}</b>에게 "${esc(it.nm)} 팀에게:" 를 붙여 전달하고, 총괄이 맞는 서브에이전트에 나눠 맡겨요.`
     : it.kind === 'a' ? `${esc(it.nm)}는 서브에이전트라 직접 입력할 수 없어요. 보내면 <b>${esc(sessName(s))}</b>에게 "${esc(it.nm)}(${esc(it.type)}) 에이전트에게:" 를 붙여 전달해요.`
     : st === 'appr' ? '⏸ 승인을 기다리는 중이에요. 위에서 먼저 허용/거절하세요.' : st === 'run' ? '작업 중이에요. 보내면 Claude 가 지금 일을 마친 뒤 이어서 처리해요.' : '';
@@ -688,8 +735,145 @@ function render() {
   if (sel && !all.some(i => i.key === sel)) sel = null;
   if (!sel && all.length) sel = all[0].key;
   $('#empty').hidden = snap.sessions.length > 0;
-  renderHeader(all); renderList(all); renderGraph(all); renderGrid(all); renderPanel(all); renderLog();
+  renderHeader(all); renderList(all); renderGraph(all); renderGrid(all); renderPanel(all); renderLog(); renderPage(all);
 }
+
+/* ---------- 하루 흐름 · 오늘 한 일 · 내 업무 ---------- */
+// 하루 기록은 서버가 남긴다(지시 하나 = 일 하나). 기록이 바뀌면(dayV) 다시 읽는다.
+const HR = 3600e3, midnight = (t = now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return +d; };
+const nextDay = t => { const d = new Date(t); d.setDate(d.getDate() + 1); return +d; };
+const hm = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dur = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m >= 60 ? `${m / 60 | 0}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`; };
+const line1 = s => String(s || '').trim().split('\n')[0].slice(0, 140) || '(지시 내용 없음)';
+let D = null, dayPick = null, DP = null, dBusy = false, dV = 0;
+const getDay = from => fetch(`/api/day?from=${from}&to=${nextDay(from)}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+async function loadDay() {
+  if (dBusy) return; dBusy = true; const v = snap.dayV, d = await getDay(midnight());
+  dBusy = false; if (d) { D = d; dV = v; renderWhen(); render(); }
+}
+setInterval(() => { if (!document.hidden) loadDay(); }, 60000);
+const mineOf = (s, j) => j.sid === s.id || (j.tmux && j.tmux === s.tmux);
+const nmOf = j => { const s = snap.sessions.find(z => mineOf(z, j)); return s ? sessName(s) : j.tmux || j.dir || '닫힌 세션'; };
+const askBox = s => { const a = s.approval || {}; return `<div class="ask"><div><b>${esc(sessName(s))}</b> <span class="note"><span data-el="s:${esc(s.id)}"></span>째 기다림</span></div>${a.why ? `<div>${esc(a.why)}</div>` : ''}<code tabindex="0">${esc(a.cmd || a.msg || a.tool)}</code>
+  <div class="bts"><button class="hbtn go" data-ask="yes" data-sid="${esc(s.id)}" data-since="${+a.since || 0}">허용</button><button class="hbtn" data-ask="always" data-sid="${esc(s.id)}" data-since="${+a.since || 0}">다시 묻지 않기</button><button class="hbtn" data-ask="no" data-sid="${esc(s.id)}" data-since="${+a.since || 0}">거절</button><button class="hbtn" data-open="s:${esc(s.id)}">자세히</button></div></div>`; };
+function flowHtml(all) {
+  const t = Math.floor(now() / 10000) * 10000, d0 = midnight(), jobs = D?.jobs || [], use = D?.use || [], fc = D?.forecast, qs = (snap.queue || []).filter(q => q.at < nextDay(d0));
+  const hour = x => new Date(x).getHours();
+  let lo = d0 + 9 * HR, hi = d0 + 18 * HR;
+  for (const j of jobs) lo = Math.min(lo, Math.max(d0, j.t0 - (j.t0 - d0) % HR));
+  lo = Math.min(lo, d0 + hour(t) * HR); hi = Math.max(hi, ...[t, ...qs.map(q => q.at)].map(x => d0 + (hour(x) + 2) * HR)); hi = Math.min(hi, d0 + 24 * HR);
+  const X = x => Math.max(0, Math.min(100, (x - lo) / (hi - lo) * 100)), step = Math.max(1, Math.ceil((hi - lo) / HR / 5)), ticks = [];
+  for (let x = lo; x <= hi; x += step * HR) ticks.push(x);
+  const seg = (a, b, c, txt, tip, key) => { const w = X(b) - X(a), thin = w < 7; return `<${key ? 'button' : 'span'} class="job ${c} ${thin ? 'thin' : ''}" style="left:${X(a).toFixed(2)}%;width:${Math.max(w, .4).toFixed(2)}%" ${key ? `data-open="${esc(key)}" title="${esc(tip)}" aria-label="${esc(tip)}"` : ''}>${thin ? '' : esc(txt)}</${key ? 'button' : 'span'}>`; };
+  const lanes = all.filter(i => i.kind === 's').map(it => ({ it, nm: it.nm, own: j => mineOf(it.s, j) }));
+  for (const j of jobs) if (!lanes.some(l => l.own(j))) lanes.push({ nm: nmOf(j), own: z => z.sid === j.sid || (z.tmux && z.tmux === j.tmux) });
+  const rows = lanes.map(l => {
+    const js = jobs.filter(l.own), key = l.it?.key || '';
+    let h = js.map(j => { const e = j.t1 || t, k = !j.t1 ? 'run' : j.end; return seg(Math.max(j.t0, lo), e, k, line1(j.q), `${line1(j.q)}, ${hm(j.t0)}부터 ${j.t1 ? hm(j.t1) + '까지' : '지금까지'} ${k === 'run' ? '작업 중' : k === 'done' ? '끝남' : '멈춤'}`, key || 'x') + j.appr.map(([a, b]) => seg(Math.max(a, lo), b || t, 'appr', '')).join(''); }).join('');
+    if (l.it?.st === 'stall') h += seg(l.it.x.last, t, 'stall', '');
+    h += qs.filter(l.own).map(q => `<button class="job q ${q.err ? 'err' : ''}" data-open="${esc(key || 'x')}" style="left:${X(q.at).toFixed(2)}%;width:${Math.max(3, Math.min(20, 100 - X(q.at))).toFixed(2)}%" title="${hm(q.at)} 예약: ${esc(line1(q.text))}${q.err ? ' — ' + esc(q.err) : ''}">${esc(line1(q.text))}</button>`).join('');
+    const st = l.it?.st;
+    return `<div class="lane ${l.it && sel === key ? 'on' : ''}"><button data-open="${esc(key || 'x')}"><span class="nm">${esc(l.nm)}</span><span class="stt ${st ? 'c-' + st : 'note'}">${st ? LBL[st] : '닫힘'} <span data-el="${esc(key)}"></span></span></button><div class="trk">${h}</div></div>`;
+  }).join('');
+  // 한도 곡선: 갱신되면 선을 끊는다
+  const parts = []; use.filter(u => u.t >= lo).forEach((u, i, a) => { const p = a[i - 1]; if (!p || u.left > p.left + 5 || u.t - p.t > 30 * 60e3) parts.push([]); parts[parts.length - 1].push([X(u.t) * 10, 100 - u.left]); });
+  const pth = a => a.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1]).join(''), rx = fc && X(fc.reset), inR = fc && fc.reset <= hi;
+  const lim = `<div class="lane lim"><div><b>5시간 한도</b><span class="note">남은 양</span></div><div class="trk"><svg viewBox="0 -6 1000 112" preserveAspectRatio="none" aria-hidden="true">${parts.filter(a => a.length > 1).map(a => `<path d="${pth(a)}L${a[a.length - 1][0].toFixed(1)} 100L${a[0][0].toFixed(1)} 100Z" fill="var(--yellow)" opacity=".13"/><path d="${pth(a)}" fill="none" stroke="var(--yellow)" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}
+    ${fc?.out ? `<path d="M${X(t) * 10} ${100 - fc.left}L${X(fc.out) * 10} 100" stroke="var(--yellow)" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : ''}${inR ? `<path d="M${rx * 10} -6V106" stroke="var(--dim)" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>` : ''}</svg>
+    ${fc ? `<b class="lb" style="${X(t) > 88 ? `right:${100 - X(t)}%;padding-right:8px` : `left:${X(t)}%;padding-left:8px`};top:36px">${Math.round(fc.left)}%</b>` : `<span class="lb note" style="left:8px;top:36px">아직 한도 기록이 없어요</span>`}${inR ? `<span class="lb" style="z-index:2;background:var(--bg);${rx > 85 ? `right:${100 - rx}%;padding-right:8px;text-align:right` : `left:${rx}%;padding-left:8px`};top:6px">${hm(fc.reset)} 갱신</span>` : ''}</div></div>`;
+  const wait = snap.sessions.filter(s => stOf(s) === 'appr').sort((a, b) => (a.approval?.since || 0) - (b.approval?.since || 0)), nr = all.filter(i => i.kind === 's' && i.st === 'run').length;
+  const title = fc?.out ? `지금 속도면 ${hm(fc.out)}쯤 5시간 한도가 끝나요` : wait.length ? `승인할 일이 ${wait.length}건 있어요` : nr ? `세션 ${nr}개가 일하고 있어요` : '지금 일하는 세션이 없어요';
+  const sub = !fc ? '' : fc.out ? `갱신은 그보다 ${dur(fc.reset - fc.out)} 뒤인 ${hm(fc.reset)}이에요` : `5시간 한도 ${Math.round(fc.left)}% 남음, ${hm(fc.reset)} 갱신`;
+  return `<div class="find"><h1>${title}</h1><span class="note">${sub}</span>${fc?.out ? `<button class="hbtn" data-later>급하지 않은 지시는 ${hm(fc.reset)} 뒤로 예약</button>` : ''}</div>
+  <div class="sx" id="sx"><div class="tl"><div class="lane ax"><span></span><div class="trk">${ticks.map(x => `<span style="left:${X(x)}%${x === lo ? ';transform:none' : X(x) > 97 ? ';transform:translateX(-100%)' : ''}">${(x - d0) / HR}시</span>`).join('')}</div></div>${lim}${rows}
+    <div style="position:absolute;left:var(--n);right:0;top:0;bottom:0;pointer-events:none"><div class="nowl" id="nowl" style="left:${X(t).toFixed(2)}%"></div></div></div></div>
+  <div class="key"><span><i class="job run"></i>작업 중</span><span><i class="job appr"></i>승인 기다림</span><span><i class="job stall"></i>응답 없음</span><span><i class="job done"></i>끝남</span><span><i class="job stop"></i>멈춤</span><span><i class="job q"></i>예약</span></div>
+  <h2>승인함 <span class="note">${wait.length ? `${wait.length}건, 오래 기다린 순서` : ''}</span></h2>${wait.length ? `<div class="asks">${wait.map(askBox).join('')}</div>` : '<p class="note" style="padding:8px 0">기다리는 승인이 없어요.</p>'}`;
+}
+const doneOf = (d, from) => (d?.jobs || []).filter(j => j.end === 'done' && j.t1 >= from && j.t1 < nextDay(from) && j.q && !j.q.trim().startsWith('/')).reduce((m, j) => ((m[nmOf(j)] ||= []).push(j), m), {});
+const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function dayHtml() {
+  const today = midnight(), from = dayPick || today, g = doneOf(from === today ? D : DP, from), n = Object.values(g).flat().length;
+  return `<div class="dayl"><div class="find"><h1>${from === today ? '오늘' : `${new Date(from).getMonth() + 1}월 ${new Date(from).getDate()}일에`} ${n ? `지시 ${n}건을 끝냈어요` : '끝낸 지시가 없어요'}</h1><input class="dt" type="date" id="dayPick" aria-label="날짜" value="${ymd(from)}" max="${ymd(today)}">${n ? '<button class="hbtn go" data-daycopy>보고용으로 복사</button>' : ''}</div>
+  ${Object.entries(g).map(([k, js]) => `<section><h3>${esc(k)}</h3><div>${js.map(j => `<div class="it"><span class="tm">${hm(j.t0)}부터 ${dur(j.t1 - j.t0)}</span><span class="bd">${esc(line1(j.q))}</span></div>`).join('')}</div></section>`).join('')}
+  <p class="note" style="padding-top:12px">기록은 60일 동안 보관해요.</p></div>`;
+}
+let FL = null, flBusy = false, flErr = '', flMore = false;
+async function flowCheck() {
+  if (flBusy) return; flBusy = true; flErr = ''; $('#flowBtn').disabled = true; pickView('mine');
+  const r = await fetch('/api/flow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null);
+  if (r?.status === 401) return location.href = '/login';
+  if (r?.ok) FL = await fetch('/api/flow', { cache: 'no-store' }).then(x => x.json()).catch(() => FL);
+  else flErr = (await r?.json().catch(() => null))?.error || '서버에 닿지 않았어요';
+  flBusy = false; $('#flowBtn').disabled = false; render();
+}
+function mineHtml() {
+  const use = '<a class="hbtn" style="display:inline-flex;align-items:center;color:var(--text);text-decoration:none" href="https://api.flow.team/docs/mcp/usage" target="_blank" rel="noopener">Flow 사용량 보기</a>';
+  if (flBusy) return '<div class="find"><h1>Flow에서 내 업무를 가져오고 있어요</h1><span class="spin"></span></div><p class="note">10초쯤 걸려요.</p>';
+  const err = flErr ? `<p class="c-stall" style="margin-bottom:14px" role="alert">${esc(flErr)}</p>` : '';
+  if (!FL) return `<div class="find"><h1>${flErr ? '내 업무를 가져오지 못했어요' : '버튼을 누르면 Flow의 내 업무를 가져와요'}</h1></div>${err}<p class="note" style="margin-bottom:14px">한 번 확인할 때 MCP를 1번 호출해요. 이 화면을 여는 것만으로는 호출하지 않아요.</p><div class="find"><button class="hbtn go" data-flow>내 업무 확인</button>${use}</div>`;
+  const k = FL.tasks, n = k.overdue.length + k.due.length + k.doing.length + k.waiting.length, d8 = s => s.length >= 8 ? `${+s.slice(4, 6)}월 ${+s.slice(6, 8)}일까지` : '';
+  const sec = (nm, l, c = '') => l.length ? `<section><h3 class="${c}">${nm} ${l.length}</h3><div>${l.map(x => `<div class="it"><span class="bd">${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}<br><span class="note">${esc([x.project, d8(x.end), x.status].filter(Boolean).join(', '))}</span></span><button class="hbtn" data-put="${esc(x.title + (x.link ? ' ' + x.link : ''))}">지시에 넣기</button></div>`).join('')}</div></section>` : '';
+  return `<div class="dayl"><div class="find"><h1>${n ? `챙길 내 업무가 ${n}건 있어요` : '챙길 내 업무가 없어요'}</h1><button class="hbtn" data-flow>다시 확인</button>${use}</div>${err}
+  <p class="note" style="margin:-6px 0 16px">${new Date(FL.t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })} ${hm(FL.t)}에 확인했고 <b style="color:var(--text)">MCP를 ${FL.calls}번 호출</b>했어요.</p>
+  ${sec('마감 지남', k.overdue, 'c-stall')}${sec('마감 예정', k.due)}${sec('진행 중', k.doing)}${sec('대기', k.waiting)}${k.stale.length ? flMore ? sec('오래 멈춤', k.stale) : `<section><h3>오래 멈춤 ${k.stale.length}</h3><div class="it"><span class="bd">마감이 지났고 30일 넘게 움직임이 없는 업무예요</span><button class="hbtn" data-flmore>펼치기</button></div></section>` : ''}</div>`;
+}
+let pgHtml = '', pgView = '';
+function renderPage(all) {
+  if (snap.dayV !== dV) loadDay();
+  const f = { flow: flowHtml, day: dayHtml, mine: mineHtml }[view]; if (!f) return;
+  const h = f(all), pg = $('#page');
+  // 같은 내용이면 그대로 둔다: 버튼 초점과 가로 스크롤이 튀지 않게. 시간에 따라 조금씩 움직이는 값은 10초마다 다시 그린다
+  if (h === pgHtml && view === pgView) return;
+  if (view === pgView && pg.querySelector('input:focus')) return;
+  const sx = $('#sx')?.scrollLeft, act = pg.contains(document.activeElement) ? [...pg.querySelectorAll('button,a')].indexOf(document.activeElement) : -1, lab = document.activeElement?.textContent;
+  pg.innerHTML = h;
+  if ($('#sx')) $('#sx').scrollLeft = view === pgView && sx != null ? sx : $('#nowl').parentNode.offsetLeft + $('#nowl').offsetLeft - $('#sx').clientWidth * .72;
+  if (act >= 0) { const b = pg.querySelectorAll('button,a')[act]; if (b && b.textContent === lab) b.focus({ preventScroll: true }); }
+  pgHtml = h; pgView = view; tickEl(all);
+}
+function tickEl(all) { document.querySelectorAll('[data-el]').forEach(el => { const it = all.find(i => i.key === el.dataset.el); if (it) el.textContent = elapsed(it); }); }
+$('#page').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
+  if (x.ask) { b.closest('.bts').querySelectorAll('button').forEach(z => z.disabled = true); if (!await act('/api/approve', { session: x.sid, choice: x.ask, since: +x.since })) { pgHtml = ''; render(); } }
+  else if (x.open) { if (x.open !== 'x') select(x.open); }
+  else if ('later' in x) { $('#when').value = 'reset'; onWhen(); $('#input').focus(); }
+  else if ('flow' in x) flowCheck();
+  else if ('flmore' in x) { flMore = true; render(); }
+  else if (x.put) { const i = $('#input'); i.value += (i.value && !/\s$/.test(i.value) ? '\n' : '') + x.put + '\n'; grow(); i.focus(); }
+  else if ('daycopy' in x) { const from = dayPick || midnight(), g = doneOf(dayPick ? DP : D, from);
+    const ok = await copyText(Object.entries(g).map(([k, js]) => `${k}\n${js.map(j => `- ${line1(j.q)}`).join('\n')}`).join('\n\n')); toast(ok ? 'done' : 'appr', ok ? '복사했어요' : '복사하지 못했어요', ''); }
+});
+$('#page').addEventListener('change', async e => {
+  if (e.target.id !== 'dayPick') return; const [y, m, d] = e.target.value.split('-').map(Number); if (!y) return;
+  const t = +new Date(y, m - 1, d); e.target.blur();
+  if (t >= midnight()) { dayPick = null; return render(); }
+  const r = await getDay(t); if (!r) return toast('appr', '기록을 읽지 못했어요', ''); DP = r; dayPick = t; render();
+});
+setInterval(() => { if (view === 'flow' && !document.hidden) renderPage(items()); }, 10000);
+
+/* ---------- 받는 세션 여러 개 · 보내는 때 ---------- */
+let to = [], toManual = false, tosHtml = '';
+function renderTos(it) {
+  to = to.filter(id => snap.sessions.some(z => z.id === id)); if (!toManual || !to.length) { to = [it.sid]; toManual = false; }
+  const h = snap.sessions.map(z => `<button type="button" data-to="${esc(z.id)}" aria-pressed="${to.includes(z.id)}" title="${esc(z.tmux || z.dir || '')}">${esc(sessName(z))}</button>`).join('');
+  if (h !== tosHtml) { $('#tos').innerHTML = h; tosHtml = h; }
+  sendLabel();
+}
+$('#tos').onclick = e => { const id = e.target.closest('[data-to]')?.dataset.to; if (!id) return; to = to.includes(id) ? to.filter(x => x !== id) : [...to, id]; toManual = true; render(); $('#tos').querySelector(`[data-to="${CSS.escape(id)}"]`)?.focus(); };
+const resetAt = () => D?.forecast?.reset > now() ? D.forecast.reset : 0;
+function renderWhen() {
+  const w = $('#when'), v = w.value || 'now', r = resetAt();
+  const h = `<option value="now">지금 보내기</option>${r ? `<option value="reset">${hm(r)} 한도 갱신 뒤</option>` : ''}<option value="at">시각 정하기</option>`;
+  if (w.dataset.h !== h) { w.innerHTML = h; w.dataset.h = h; w.value = v === 'reset' && !r ? 'now' : v; } onWhen(1);
+}
+function onWhen(quiet) {
+  const at = $('#when').value === 'at', i = $('#whenAt'); i.hidden = !at;
+  if (at && !i.value) { const t = new Date(Math.ceil((now() + 30 * 60e3) / (30 * 60e3)) * 30 * 60e3); i.value = `${ymd(t)}T${hm(t)}`; }
+  sendLabel(); if (at && !quiet) i.focus();
+}
+function sendLabel() { $('#send').textContent = (to.length > 1 ? `${to.length}개 세션에 ` : '') + ($('#when').value === 'now' ? '보내기' : '예약하기'); }
+$('#when').onchange = () => onWhen(); renderWhen();
 
 /* ---------- 서버 연결 ---------- */
 function apply(d) {
@@ -706,7 +890,7 @@ function apply(d) {
 }
 function connect() {
   const es = new EventSource('/events');
-  es.onopen = () => { $('#conn').className = 'conn ok'; $('#conn').innerHTML = '<span class="dot bg-done"></span>LIVE'; };
+  es.onopen = () => { $('#conn').className = 'conn ok'; $('#conn').innerHTML = '<span class="dot bg-done" title="서버와 연결됨"></span><span class="cx">연결됨</span>'; };
   es.onmessage = e => { try { apply(JSON.parse(e.data)); } catch {} };
   es.onerror = async () => {
     $('#conn').className = 'conn bad'; $('#conn').innerHTML = '<span class="dot" style="background:var(--red)"></span>끊김 · 재연결 중';
@@ -724,14 +908,35 @@ async function act(path, body) {
 function decide(k) {
   const it = byKey(sel); if (!it) return;
   const s = it.s; if (stOf(s) !== 'appr') return;
-  act('/api/approve', { session: s.id, choice: k, reason: k === 'no' ? ($('#apfb')?.value.trim() || '') : '' });
+  act('/api/approve', { session: s.id, since: s.approval?.since, choice: k, reason: k === 'no' ? ($('#apfb')?.value.trim() || '') : '' });
 }
+let sending = false;
 async function send() {
-  const v = $('#input').value.trim(); if (!v) return;
-  const it = byKey(sel), sid = $('#target').value; if (!sid) return toast('appr', '받을 세션이 없어요', '');
-  const text = it && it.sid === sid && it.kind === 'g' ? `${it.nm} 팀(${it.kids.map(k => `${k.nm}=${k.type}`).join(', ')})에게: ${v}`
+  const v = $('#input').value.trim(); if (!v || sending) return;
+  const it = byKey(sel), ids = to.slice(); if (!ids.length) return toast('appr', '받을 세션이 없어요', '');
+  // 묶음·서브에이전트를 보고 있으면 그 세션에는 누구에게 하는 지시인지 앞에 붙인다
+  const textFor = sid => it && it.sid === sid && it.kind === 'g' ? `${it.nm} 팀(${it.kids.map(k => `${k.nm}=${k.type}`).join(', ')})에게: ${v}`
     : it && it.kind === 'a' && it.sid === sid ? `${it.nm}(${it.type}) 에이전트에게: ${v}` : v;
-  if (await act('/api/send', { session: sid, text })) { $('#input').value = ''; grow(); toast('', '보냈어요', text.slice(0, 80)); }
+  const nm = sid => { const s = snap.sessions.find(z => z.id === sid); return s ? sessName(s) : ''; }, w = $('#when').value;
+  sending = true; $('#send').disabled = true;
+  try {
+    if (w !== 'now') {
+      const at = w === 'reset' ? resetAt() + 60e3 : +new Date($('#whenAt').value);
+      if (!(at > now())) return toast('appr', '예약 시각을 확인해 주세요', '지금보다 뒤여야 해요');
+      if (!await act('/api/queue', { items: ids.map(id => ({ session: id, text: textFor(id) })), at })) return;
+      toast('done', `${hm(at)}에 보내도록 예약했어요`, ids.map(nm).join(', ')); $('#when').value = 'now'; onWhen(1);
+    } else {
+      const left = [];
+      for (const id of ids) {
+        // 여러 곳에 보낼 때 승인 창이 떠 있는 세션은 건너뛴다(글자가 승인 창에 들어간다)
+        if (ids.length > 1 && snap.sessions.find(z => z.id === id)?.status === 'appr') { left.push(id); toast('appr', `${nm(id)}에는 보내지 않았어요`, '승인을 먼저 처리해 주세요'); continue; }
+        if (!await act('/api/send', { session: id, text: textFor(id) })) left.push(id);
+      }
+      const okN = ids.filter(id => !left.includes(id)); if (okN.length) toast('', `${okN.map(nm).join(', ')}에 보냈어요`, v.slice(0, 80));
+      if (left.length) { to = left; toManual = true; render(); return; }   // 못 보낸 세션만 남기고 내용은 그대로 둔다
+    }
+    $('#input').value = ''; grow(); toManual = false; render();
+  } finally { sending = false; $('#send').disabled = false; }
 }
 /* ---------- 화면 확인 (개발 서버 미리보기) ---------- */
 let pvSel = '';
@@ -955,10 +1160,10 @@ function toast(kind, title, body, key) {
 const drafts = {};
 function select(k) {
   if (k !== sel) { const t = $('#input'); if (sel) drafts[sel] = t.value; t.value = drafts[k] || ''; grow(); }
-  sel = k; tab = 'now'; $('#target').dataset.manual = ''; render(); const el = document.querySelector(`.sess[data-k="${CSS.escape(k)}"]`); el && el.scrollIntoView({ block: 'nearest' }); }
+  sel = k; tab = 'now'; toManual = false; render(); const el = document.querySelector(`.sess[data-k="${CSS.escape(k)}"]`); el && el.scrollIntoView({ block: 'nearest' }); }
 
 /* ---------- 보기 · 확대 · 단축키 · 팔레트 ---------- */
-function setView(v) { view = v; document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('#lgrid').hidden = v !== 'grid'; $('#stage').style.display = $('#zoom').style.display = $('#legend').style.display = v === 'graph' ? '' : 'none'; render(); if (v === 'graph') fit(); }
+function setView(v) { view = v; document.querySelectorAll('.seg button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }); const pg = !['graph', 'grid'].includes(v); $('#page').hidden = !pg; $('#canvas').hidden = $('#ctool').hidden = pg; $('.center').classList.toggle('pg', pg); $('#lgrid').hidden = v !== 'grid'; $('#stage').style.display = $('#zoom').style.display = $('#legend').style.display = v === 'graph' ? '' : 'none'; render(); if (v === 'graph') fit(); }
 let userView = false;                                   // 사용자가 보기를 고르면 자동 전환을 멈춘다
 const pickView = v => { userView = true; setView(v); };
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => pickView(b.dataset.v));
@@ -966,7 +1171,7 @@ document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => { filt
 function applyT() { $('#stage').style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
 // 도구 이름 줄이기: mcp__playwright__browser_evaluate → playwright·evaluate
 const tn = t => String(t || '').startsWith('mcp__') ? t.replace(/^mcp__(plugin_[a-z0-9-]+_)?/, '').replace('__', '·').replace('browser_', '') : t;
-function fit() { const c = $('#canvas'), w = c.clientWidth, h = c.clientHeight - 50; scale = Math.min(w / W, h / H, 1.3) * .94; tx = (w - W * scale) / 2; ty = 44 + (h - H * scale) / 2; applyT(); }
+function fit() { const c = $('#canvas'), w = c.clientWidth; if (!w) return; const h = c.clientHeight - 50; scale = Math.min(w / W, h / H, 1.3) * .94; tx = (w - W * scale) / 2; ty = 44 + (h - H * scale) / 2; applyT(); }
 const cv = $('#canvas'); let drag = null;
 // 조직도 끌기: 빈 곳이든 노드 위든 눌러서 4px 넘게 움직이면 끌기, 아니면 클릭
 let dragEnd = 0;
@@ -984,7 +1189,6 @@ new ResizeObserver(() => { if (!manual && view === 'graph') fit(); }).observe($(
 addEventListener('resize', fit);
 $('#acth').onclick = () => { const a = $('#act'); a.classList.toggle('open'); $('#afold').textContent = a.classList.contains('open') ? '접기 ▾' : '펼치기 ▴'; setTimeout(fit, 220); };
 $('#send').onclick = send;
-$('#target').onchange = () => $('#target').dataset.manual = '1';
 // 캡처 붙여넣기 · 파일 끌어놓기 → 서버에 올리고 그 경로를 입력칸에 넣는다
 async function upload(files) {
   const ta = $('#input');
@@ -1037,7 +1241,7 @@ $('#mic').onclick = () => {
 };
 // 세션 목록 열기/닫기 (브라우저에 기억)
 const setLeft = off => { document.body.classList.toggle('noleft', off); try { localStorage.setItem('noleft', off ? '1' : ''); } catch {} setTimeout(fit, 50); };
-try { if (localStorage.getItem('noleft')) document.body.classList.add('noleft'); } catch {}
+try { if (localStorage.getItem('noleft') ?? '1') document.body.classList.add('noleft'); } catch { document.body.classList.add('noleft'); }  // 처음엔 닫아 둔다
 $('#leftBtn').onclick = () => setLeft(!document.body.classList.contains('noleft'));
 $('#q').addEventListener('input', render);
 setInterval(() => {
@@ -1049,7 +1253,8 @@ setInterval(() => {
 const PAL = () => [
   ...items().filter(i => i.kind === 's' || i.x).map(i => ({ t: `${i.nm} 열기`, k: LBL[i.st], f: () => select(i.key) })),
   { t: '승인 대기로 이동', k: '', f: () => { const a = items().find(i => i.kind !== 'g' && i.st === 'appr'); a && select(a.key); } },
-  { t: '라이브 그리드 보기', k: 'G', f: () => pickView('grid') }, { t: '조직도 보기', k: 'G', f: () => pickView('graph') },
+  ...[...document.querySelectorAll('.seg button:not([hidden])')].map(b => ({ t: `${b.firstChild.textContent} 보기`, k: 'G', f: () => pickView(b.dataset.v) })),
+  ...($('#flowBtn').hidden ? [] : [{ t: 'Flow 내 업무 확인', k: '', f: flowCheck }]),
   { t: '지시 쓰기', k: '', f: () => $('#input').focus() },
   { t: '세션 목록 열기/닫기', k: '', f: () => $('#leftBtn').click() },
   { t: '음성으로 지시', k: '', f: () => $('#mic').click() },
@@ -1073,7 +1278,7 @@ addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (typing) { if (e.key === 'Escape') document.activeElement.blur(); return; }
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
-  else if (e.key === 'g') pickView(view === 'graph' ? 'grid' : 'graph');
+  else if (e.key === 'g') { const vs = [...document.querySelectorAll('.seg button:not([hidden])')].map(b => b.dataset.v); pickView(vs[(vs.indexOf(view) + 1) % vs.length]); }
   else if (e.key === 'j' || e.key === 'k') { const all = items(); if (!all.length) return; const i = all.findIndex(x => x.key === sel); select(all[(i + (e.key === 'j' ? 1 : -1) + all.length) % all.length].key); }
   else if (e.key === '1') decide('yes'); else if (e.key === '2') decide('always'); else if (e.key === 'Escape') decide('no');
 });
@@ -1195,7 +1400,7 @@ addEventListener('keydown', e => {
     ctx.putImageData(img, 0, 0);
   }
   let last = 0;
-  const loop = ms => { requestAnimationFrame(loop); if (!P.length || ms - last < 33) return; last = ms; step(ms / 1000); draw(); }; // ponytail: 30fps CPU 렌더, 무거우면 WebGL 로
+  const loop = ms => { requestAnimationFrame(loop); if (!P.length || box.hidden || ms - last < 33) return; last = ms; step(ms / 1000); draw(); }; // ponytail: 30fps CPU 렌더, 무거우면 WebGL 로
   im.onload = () => { build(); born = performance.now() / 1000; if (!still) requestAnimationFrame(loop); };
   new ResizeObserver(() => build()).observe(box);
   const at = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -1205,11 +1410,12 @@ addEventListener('keydown', e => {
 })();
 
 fetch('/api/config', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(c => {
-  if (c) { Object.assign(NICK, c.nick); Object.assign(GROUPS, c.groups || {}); c.ro.forEach(k => RO[k] = 1); LEAD = c.lead; if (c.name) { SRV = c.name; $('#srvname').textContent = SRV; } if (LEAD) $('#leadcmd').textContent = `cd ~/project/${LEAD} && tmux new -s lead claude`; }
+  if (c) { Object.assign(NICK, c.nick); Object.assign(GROUPS, c.groups || {}); c.ro.forEach(k => RO[k] = 1); LEAD = c.lead; if (c.name) { SRV = c.name; $('#srvname').textContent = SRV; } if (c.flow) { $('#flowBtn').hidden = $('#navMine').hidden = false; fetch('/api/flow', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(f => { if (f) { FL = f; render(); } }).catch(() => {}); } if (LEAD) $('#leadcmd').textContent = `cd ~/project/${LEAD} && tmux new -s lead claude`; }
   return fetch('/api/state', { cache: 'no-store' });
 }).then(r => r.status === 401 ? (location.href = '/login') : r.json()).then(d => d && apply(d)).catch(() => {});
 connect();
-setView(matchMedia('(max-width:560px)').matches ? 'grid' : 'graph');  // 폰에선 조직도가 너무 작아져 라이브 그리드로 시작
+setView('flow');
+$('#flowBtn').onclick = flowCheck;
 
 // 상세 패널 왼쪽 경계 가운데 손잡이를 끌어 너비 조절, 더블클릭이면 기본값. 너비는 이 브라우저에만 저장.
 (() => {
