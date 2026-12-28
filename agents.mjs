@@ -256,8 +256,10 @@ export function createStore({ onChange = () => {}, capture = pane => tmux('captu
     await new Promise(r => setTimeout(r, text.includes('\n') ? 400 : 120));
     await tmux('send-keys', '-t', s.pane, 'Enter');
   }
-  async function approve(id, choice, reason) {
+  async function approve(id, choice, reason, since) {
     const s = find(id); if (s.status !== 'appr') throw new Error('승인 대기 중이 아닙니다');
+    // 화면에서 본 승인과 지금 떠 있는 승인이 다르면 누르지 않는다
+    if (since && s.approval && since !== s.approval.since) throw new Error('그사이 다른 승인으로 바뀌었어요. 내용을 다시 확인해 주세요');
     if (choice === 'yes') await tmux('send-keys', '-t', s.pane, '1');
     else if (choice === 'always') await tmux('send-keys', '-t', s.pane, '2');
     else {

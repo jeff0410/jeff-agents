@@ -295,9 +295,9 @@ test('새 세션은 이름 · 모델 · 홈 아래 폴더만 받는다', async (
 });
 test(".env 설정으로 총괄 폴더 · 에이전트 별칭 · 읽기 전용을 정한다", async () => {
   const { uiConfig } = await import("./server.mjs");
-  assert.deepEqual(uiConfig({}), { lead: "", nick: {}, ro: [], groups: {}, name: "" });
+  assert.deepEqual(uiConfig({}), { lead: "", nick: {}, ro: [], groups: {}, name: "", flow: false });
   assert.deepEqual(uiConfig({ LEAD_DIR: " my-workspace ", AGENT_NICKNAMES: "web:웹, api : 백엔드,bad,:x", READONLY_AGENTS: "api, ", AGENT_GROUPS: "shop-:쇼핑, x", SERVER_NAME: " dev-box " }),
-    { lead: "my-workspace", nick: { web: "웹", api: "백엔드" }, ro: ["api"], groups: { "shop-": "쇼핑" }, name: "dev-box" });
+    { lead: "my-workspace", nick: { web: "웹", api: "백엔드" }, ro: ["api"], groups: { "shop-": "쇼핑" }, name: "dev-box", flow: false });
 });
 test("미리보기 중계는 압축 안 된 텍스트·wasm 만 gzip 한다", async () => {
   const { shouldGzip } = await import("./preview.mjs");
@@ -315,4 +315,79 @@ test("서버 상태: CPU 사용률과 메모리 계산", async () => {
   assert.equal(cpuPercent({ idle: 100, all: 200 }, { idle: 150, all: 400 }), 75);
   assert.equal(cpuPercent({ idle: 1, all: 1 }, { idle: 1, all: 1 }), 0);
   assert.deepEqual(memInfo("MemTotal:       1000 kB\nMemFree:  10 kB\nMemAvailable:    250 kB\n"), { used: 750 * 1024, total: 1000 * 1024 });
+});
+
+test('하루 기록: 지시마다 일 하나, 승인 구간, 이어 한 작업, 재시작 뒤에도 남는다', async () => {
+  const { createDay } = await import('./day.mjs');
+  const file = join(mkdtempSync(join(tmpdir(), 'dash-')), 'day.json');
+  let t = 1000; const day = createDay({ file, now: () => t });
+  const s = { id: 'S1', tmux: 'web', dir: 'web', prompt: '필터 추가', since: 1000, status: 'run' };
+  assert.equal(day.track([s]), true); assert.equal(day.track([s]), false);   // 바뀐 것이 없으면 쓰지 않는다
+  t = 2000; day.track([{ ...s, status: 'appr' }]); t = 3000; day.track([s]);
+  t = 4000; day.track([{ ...s, status: 'done' }]);
+  let j = day.range(0, 9000).jobs; assert.equal(j.length, 1);
+  assert.deepEqual([j[0].q, j[0].t0, j[0].t1, j[0].end, j[0].appr], ['필터 추가', 1000, 4000, 'done', [[2000, 3000]]]);
+  t = 5000; day.track([s]); assert.equal(day.range(0, 9000).jobs[0].t1, null); // 백그라운드 작업 뒤 이어서
+  t = 6000; day.track([{ ...s, since: 6000, prompt: '다음' }]); t = 7000; day.track([]);
+  j = createDay({ file, now: () => t }).range(0, 9000).jobs;
+  assert.deepEqual(j.map(x => [x.q, x.t1, x.end]), [['필터 추가', 6000, 'stop'], ['다음', 7000, 'stop']]);
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+});
+
+test('한도 예측: 갱신 전에 끝날 때만 시각을 준다', async () => {
+  const { forecast } = await import('./day.mjs');
+  const M = 60e3, now = 1000 * M, reset = now + 78 * M;
+  const u = (m, left, r = reset) => ({ t: now + m * M, left, reset: r });
+  assert.equal(Math.round((forecast([u(-40, 49), u(-20, 40), u(0, 31)], now).out - now) / M), 69);
+  assert.equal(forecast([u(-40, 33), u(0, 31)], now).out, null);              // 갱신이 먼저 온다
+  assert.equal(forecast([u(-40, 31), u(0, 31)], now).out, null);
+  assert.equal(forecast([u(-30, 5, now - 5 * M), u(-1, 99), u(0, 90)], now).few, true); // 지난 한도의 기록은 섞지 않는다
+  assert.equal(forecast([u(-40, 49), u(-30, 40)], now), null);                // 오래된 기록
+  assert.equal(forecast([], now), null);
+});
+
+test('예약 지시: 때가 되면 한 번만, 승인 대기 중엔 기다리고, 너무 늦으면 보내지 않는다', async () => {
+  const { createDay } = await import('./day.mjs');
+  const H = 3600e3; let t = 100 * H, live = [{ id: 'A', tmux: 'web', status: 'appr' }]; const out = [];
+  const day = createDay({ now: () => t, send: async (id, x) => { out.push([id, x]); } });
+  const tick = () => day.tick(() => live);
+  assert.throws(() => day.add([{ session: 'A', text: ' ' }], t + H)); assert.throws(() => day.add([], t + H)); assert.throws(() => day.add([{ session: 'A', text: 'x' }], t - H));
+  day.add([{ session: 'A', tmux: 'web', text: '하나' }], t + H);
+  await tick(); assert.equal(out.length, 0);
+  t += H; await tick(); assert.equal(out.length, 0); assert.equal(day.queue().length, 1);       // 승인 대기
+  live = [{ id: 'B', tmux: 'web', status: 'done' }];                                           // 세션을 다시 켜 id 가 바뀜
+  await Promise.all([tick(), tick()]); await tick(); assert.deepEqual(out, [['B', '하나']]); assert.equal(day.queue().length, 0);
+  day.add([{ session: 'B', text: '둘' }], t + 1000); t += 2 * H; await tick();
+  assert.equal(out.length, 1); assert.match(day.queue()[0].err, /1시간/);
+  day.cancel(day.queue()[0].id); assert.equal(day.queue().length, 0); assert.throws(() => day.cancel('x'));
+  day.add([{ session: 'Z', text: '셋' }], t); await tick(); assert.match(day.queue()[0].err, /세션이 없어서/);
+});
+
+test('Flow 내 업무: 실제로 부른 MCP 횟수를 세고, 훅·다른 도구 없이 부른다', async () => {
+  const { flowCheck, worklist } = await import('./flow.mjs');
+  const { writeFileSync } = await import('node:fs');
+  const T = 'mcp__flow__flow_get_my_worklist', dir = mkdtempSync(join(tmpdir(), 'dash-'));
+  const list = JSON.stringify({ groups: { overdue: [{ title: '밀림', endDate: '20261220', link: 'https://flow.team/l/a' }, { title: '방치', stale: true }], dueLater: [{ title: '곧', link: 'javascript:alert(1)' }], inProgressNoDue: [], waitingNoDue: [{ title: '대기' }] } });
+  const fake = (name, lines) => { const f = join(dir, name); writeFileSync(f, `#!/usr/bin/env node\nif(!process.argv.includes('{"disableAllHooks":true}'))process.exit(1);\nfor(const l of ${JSON.stringify(lines)})console.log(l);setTimeout(()=>{},300)`, { mode: 0o755 }); return f; };
+  const use = (id, name) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name }] } });
+  const res = (id, content) => JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content }] } });
+  const r = await flowCheck(T, { bin: fake('ok', [use('s', 'ToolSearch'), res('s', []), use('a', T), res('a', list)]) });
+  assert.equal(r.calls, 1); assert.deepEqual([r.tasks.overdue.length, r.tasks.stale.length, r.tasks.due[0].link, r.tasks.waiting[0].title], [1, 1, '', '대기']);
+  await assert.rejects(flowCheck(T, { bin: fake('lim', [use('a', T), res('a', JSON.stringify({ code: 'TOOL_MONTHLY_LIMITED', message: '한도에 도달했습니다' }))]) }), /한도에 도달했습니다.*1번/);
+  await assert.rejects(flowCheck(T, { bin: fake('none', []) }), /부르지 못했어요/);
+  assert.throws(() => worklist('x'));
+});
+
+test('하루 기록 · 예약 · Flow 는 로그인해야 쓴다', () => withServer(newCfg(), async base => {
+  for (const p of ['/api/day?from=1&to=2', '/api/flow']) assert.equal((await fetch(base + p, { redirect: 'manual' })).status, 401);
+  for (const p of ['/api/queue', '/api/unqueue', '/api/flow']) assert.equal((await fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 401);
+}));
+
+test('본 승인과 다른 승인이면 누르지 않는다', async () => {
+  const { createStore } = await import('./agents.mjs');
+  const st = createStore({ capture: async () => '' });
+  const ev = (n, x) => st.ingest({ session_id: 'S', cwd: '/tmp', hook_event_name: n, ...x }, '%99999');
+  ev('UserPromptSubmit', { prompt: 'x' }); ev('Notification', { notification_type: 'permission_prompt', message: 'm' });
+  await assert.rejects(st.approve('S', 'yes', '', 1), /다른 승인/);
+  assert.equal(st.snapshot().sessions[0].status, 'appr');
 });
