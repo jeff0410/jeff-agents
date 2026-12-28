@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { homedir, cpus, totalmem, freemem } from 'node:os';
 import { execFile } from 'node:child_process';
 import { createStore, hookToken, tmux, MODELS } from './agents.mjs';
+import { createDay } from './day.mjs';
+import { flowCheck } from './flow.mjs';
 import { loadPreviews, previewOf, proxy, proxyUpgrade, isUp } from './preview.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -87,13 +89,16 @@ export function createApp(cfg) {
   const stateFile = cfg.STATE_FILE || join(homedir(), '.agent-dash', 'state.json');
   let initial = null;
   if (!cfg.NO_SYNC) try { initial = JSON.parse(readFileSync(stateFile, 'utf8')); } catch {}
-  const store = createStore({ initial, onChange: () => { clearTimeout(tmr); tmr = setTimeout(() => {
-    const snap = store.snapshot(), d = `data: ${JSON.stringify(snap)}\n\n`;
+  const day = createDay({ file: cfg.DAY_FILE || (cfg.NO_SYNC ? '' : join(homedir(), '.agent-dash', 'day.json')), send: (id, text) => store.send(id, text), onChange: () => notify() });
+  const snapshot = () => ({ ...store.snapshot(), queue: day.queue(), dayV: day.version() });
+  const notify = () => { clearTimeout(tmr); tmr = setTimeout(() => {
+    const snap = snapshot(), d = `data: ${JSON.stringify(snap)}\n\n`;
     for (const c of clients) c.write(d);
     if (!cfg.NO_SYNC) try { writeFileSync(stateFile, JSON.stringify(snap), { mode: 0o600 }); } catch {}
-  }, 250); } });
+  }, 250); };
+  const store = createStore({ initial, onChange: () => { day.track(store.snapshot().sessions); notify(); } });
   const hookTok = cfg.HOOK_TOKEN || hookToken();
-  if (!cfg.NO_SYNC) setInterval(() => store.sync(), 10000).unref();
+  if (!cfg.NO_SYNC) setInterval(() => { store.sync(); day.tick(() => store.snapshot().sessions); }, 10000).unref();
   // 훅은 이 서버 안(127.0.0.1)에서 직접 온 것만 받는다. 리버스 프록시를 거친 요청은 X-Real-IP 가 붙어 있어 거절된다.
   const loopback = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !req.headers['x-real-ip'] && !req.headers['x-forwarded-for'];
   const readBuf = (req, max) => new Promise((ok, no) => {
@@ -126,6 +131,11 @@ export function createApp(cfg) {
     usageCache = { at: Date.now(), v };
     return v;
   };
+  // 한도 예측용 기록: 화면을 안 보고 있어도 5분마다 남긴다
+  if (!cfg.NO_SYNC) { const smp = async () => day.sample((await usage()).limits); smp(); setInterval(smp, 300000).unref(); }
+  // Flow 내 업무: 버튼을 눌렀을 때만 부른다. 마지막 결과는 서버가 켜져 있는 동안 기억한다.
+  const flowTool = /^mcp__[\w-]+$/.test(cfg.FLOW_TOOL || '') ? cfg.FLOW_TOOL : '';
+  let flowLast = null, flowBusy = null;
   const authed = req => {
     const t = cookies(req).dash_sid, exp = t && sessions.get(t);
     if (!exp) return false;
@@ -317,11 +327,17 @@ export function createApp(cfg) {
         const list = await Promise.all(previews().map(async p => ({ name: p.name, url: `${scheme}://${p.name}.${pvDomain}/`, up: await isUp(p.port) })));
         return send(res, 200, JSON.stringify(pvDomain ? list : []), { 'Content-Type': 'application/json' });
       }
+      if (path === '/api/day' && isGet) {
+        const q = new URL(req.url, 'http://x').searchParams, from = +q.get('from'), to = +q.get('to');
+        if (!(from > 0 && to > from)) return send(res, 400, 'bad range');
+        return send(res, 200, JSON.stringify(day.range(from, to)), { 'Content-Type': 'application/json' });
+      }
+      if (path === '/api/flow' && isGet) return send(res, 200, JSON.stringify(flowLast), { 'Content-Type': 'application/json' });
       if (path === '/api/history' && isGet) return send(res, 200, JSON.stringify(store.hist(new URL(req.url, 'http://x').searchParams.get('session'))), { 'Content-Type': 'application/json' });
-      if (path === '/api/state' && isGet) return send(res, 200, JSON.stringify(store.snapshot()), { 'Content-Type': 'application/json' });
+      if (path === '/api/state' && isGet) return send(res, 200, JSON.stringify(snapshot()), { 'Content-Type': 'application/json' });
       if (path === '/events' && isGet) {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', 'X-Content-Type-Options': 'nosniff' });
-        res.write(`data: ${JSON.stringify(store.snapshot())}\n\n`);
+        res.write(`data: ${JSON.stringify(snapshot())}\n\n`);
         clients.add(res);
         const hb = setInterval(() => res.write(': ping\n\n'), 25000);
         req.on('close', () => { clients.delete(res); clearInterval(hb); });
@@ -341,10 +357,16 @@ export function createApp(cfg) {
       }
       if (path.startsWith('/api/') && req.method === 'POST') {
         if (!String(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, 'json only');
-        const b = JSON.parse((await readRaw(req, 20000)) || '{}');
+        const b = JSON.parse((await readRaw(req, 200000)) || '{}');
         try {
           if (path === '/api/send') await store.send(b.session, b.text);
-          else if (path === '/api/approve') await store.approve(b.session, b.choice, b.reason);
+          else if (path === '/api/approve') await store.approve(b.session, b.choice, b.reason, b.since);
+          else if (path === '/api/queue') day.add((b.items || []).map(i => ({ ...i, tmux: store._S.get(i.session)?.tmux })), +b.at);
+          else if (path === '/api/unqueue') day.cancel(b.id);
+          else if (path === '/api/flow' && flowTool) {
+            flowBusy ||= flowCheck(flowTool, { bin: cfg.CLAUDE_BIN }).then(r => { flowLast = r; return r; }).finally(() => { flowBusy = null; });
+            await flowBusy;
+          }
           else if (path === '/api/stop') await store.stop(b.session);
           else if (path === '/api/preview') await startPreview(b.name);
           else if (path === '/api/model') await store.setModel(b.session, b.model);
@@ -402,7 +424,7 @@ async function sysStats() {
 export function uiConfig(cfg) {
   const list = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
   const pairs = v => Object.fromEntries(list(v).map(x => x.split(':').map(y => y.trim())).filter(([k, v]) => k && v));
-  return { lead: String(cfg.LEAD_DIR || '').trim(), nick: pairs(cfg.AGENT_NICKNAMES), ro: list(cfg.READONLY_AGENTS), groups: pairs(cfg.AGENT_GROUPS), name: String(cfg.SERVER_NAME || '').trim() };
+  return { lead: String(cfg.LEAD_DIR || '').trim(), nick: pairs(cfg.AGENT_NICKNAMES), ro: list(cfg.READONLY_AGENTS), groups: pairs(cfg.AGENT_GROUPS), name: String(cfg.SERVER_NAME || '').trim(), flow: !!cfg.FLOW_TOOL };
 }
 // /api/oauth/usage 응답 → [{label, used, resets_at}]
 export function usageLimits(u) {
