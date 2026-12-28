@@ -16,7 +16,7 @@ export function forecast(use, now) {
 }
 
 export function createDay({ file = '', now = () => Date.now(), send = async () => {}, onChange = () => {} } = {}) {
-  let d = { jobs: [], use: [], queue: [] }, v = 1, busy = false;
+  let d = { jobs: [], use: [], queue: [], flow: {} }, v = 1, busy = false;
   if (file) try { d = { ...d, ...JSON.parse(readFileSync(file, 'utf8')) }; } catch (e) { if (e.code !== 'ENOENT') console.error('[day] 기록을 읽지 못해 새로 시작', e.message); }
   const save = () => {
     v++;
@@ -55,6 +55,12 @@ export function createDay({ file = '', now = () => Date.now(), send = async () =
     save(); onChange();
   }
 
+  // Flow MCP 호출 수: 이 서버에서 부른 것만 날짜별로 센다(작아서 지우지 않는다)
+  function flowCall() {
+    const t = new Date(now()), k = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    d.flow[k] = (d.flow[k] || 0) + 1; save();
+  }
+
   function add(items, at) {
     if (!Array.isArray(items) || !items.length || items.length > 20) throw new Error('받을 세션을 골라 주세요');
     if (!Number.isFinite(at) || at < now() - 60e3 || at > now() + 14 * DAY) throw new Error('예약 시각은 지금부터 14일 안이어야 해요');
@@ -90,5 +96,5 @@ export function createDay({ file = '', now = () => Date.now(), send = async () =
     } finally { busy = false; }
   }
   const range = (from, to) => ({ jobs: d.jobs.filter(j => j.t0 < to && (j.t1 || now()) >= from), use: d.use.filter(u => u.t >= from && u.t < to), forecast: forecast(d.use, now()) });
-  return { track, sample, add, cancel, tick, range, queue: () => d.queue, version: () => v };
+  return { track, sample, add, cancel, tick, range, flowCall, flow: () => d.flow, queue: () => d.queue, version: () => v };
 }

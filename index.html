@@ -354,6 +354,9 @@ nav.seg button b{background:var(--hot);color:#1b0713;border-radius:9px;min-width
 .dayl{max-width:900px}.dayl section{display:grid;grid-template-columns:140px minmax(0,1fr);gap:6px 18px;padding:14px 0;border-top:1px solid var(--line)}.dayl h3{font-size:14.5px}
 .it{display:flex;gap:12px;align-items:center;padding-bottom:11px}.it:last-child{padding-bottom:0}.it .tm{flex:none;width:128px;font-size:12.5px;color:var(--dim)}.it .bd{flex:1;min-width:0;overflow-wrap:anywhere}.it a{color:var(--text)}
 .dt{height:34px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);padding:0 10px;color-scheme:dark}
+.fuse{border:1px solid var(--line2);border-radius:10px;padding:14px 16px;margin:0 0 18px;max-width:900px}.fuse .find{margin-bottom:12px}.fuse h3{font-size:13px;color:var(--sub);margin-bottom:6px}
+.ug{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;margin-bottom:12px}.ud{max-height:200px;overflow:auto}.ub{display:grid;grid-template-columns:92px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:13px;height:26px}.ub i{height:10px;border-radius:2px;background:var(--pink);min-width:2px}.ub b{text-align:right;padding-right:6px;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.ug{grid-template-columns:minmax(0,1fr)}}
 .tos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.tos button{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;font-size:12.5px;color:var(--sub);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tos button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
 .bubble.q{border:1.5px dashed var(--dim);background:none}.bubble.q button{margin-left:8px;text-decoration:underline;color:var(--sub)}
 @media (max-width:1500px){header .conn .cx{display:none}}
@@ -798,23 +801,33 @@ function dayHtml() {
   ${Object.entries(g).map(([k, js]) => `<section><h3>${esc(k)}</h3><div>${js.map(j => `<div class="it"><span class="tm">${hm(j.t0)}부터 ${dur(j.t1 - j.t0)}</span><span class="bd">${esc(line1(j.q))}</span></div>`).join('')}</div></section>`).join('')}
   <p class="note" style="padding-top:12px">기록은 60일 동안 보관해요.</p></div>`;
 }
-let FL = null, flBusy = false, flErr = '', flMore = false;
+let FL = null, FU = {}, flUse = false, flBusy = false, flErr = '', flMore = false;
+const loadFlow = () => fetch('/api/flow', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(f => { if (f) { FL = f.last; FU = f.days || {}; render(); } }).catch(() => {});
+// Flow 사용량: Flow 는 자기 화면을 다른 사이트 안에 못 띄우게 막아 두어, 이 서버에서 부른 횟수를 직접 센 값을 보여 준다
+function useHtml() {
+  const sum = p => Object.entries(FU).reduce((n, [k, v]) => n + (k.startsWith(p) ? v : 0), 0), today = ymd(now()), m = today.slice(0, 7);
+  const bars = l => { const mx = Math.max(1, ...l.map(x => x[1])); return l.map(([nm, n]) => `<div class="ub"><span>${nm}</span><i style="width:${(n / mx * 100).toFixed(1)}%"></i><b>${n.toLocaleString()}번</b></div>`).join(''); };
+  const ms = [...new Set(Object.keys(FU).map(k => k.slice(0, 7)))].sort().reverse().slice(0, 12), ds = Object.keys(FU).filter(k => k.startsWith(m)).sort().reverse();
+  return `<div class="fuse"><div class="find"><h2>이번 달 Flow MCP를 ${sum(m).toLocaleString()}번 호출했어요</h2><span class="note">오늘 ${sum(today)}번</span></div>
+  <div class="ug"><div><h3>월별</h3>${bars(ms.map(k => [`${k.slice(0, 4)}년 ${+k.slice(5)}월`, sum(k)])) || '<p class="note">아직 기록이 없어요.</p>'}</div><div><h3>이번 달 날짜별</h3><div class="ud" tabindex="0">${bars(ds.map(k => [`${+k.slice(5, 7)}월 ${+k.slice(8)}일`, FU[k]])) || '<p class="note">아직 기록이 없어요.</p>'}</div></div></div>
+  <p class="note">이 서버에서 부른 횟수예요. 회사 전체 횟수와 남은 한도는 Flow에서만 볼 수 있어요. <button data-flowwin style="text-decoration:underline;color:var(--sub)">Flow 화면을 작은 창으로 열기</button></p></div>`;
+}
 async function flowCheck() {
   if (flBusy) return; flBusy = true; flErr = ''; $('#flowBtn').disabled = true; pickView('mine');
   const r = await fetch('/api/flow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null);
   if (r?.status === 401) return location.href = '/login';
-  if (r?.ok) FL = await fetch('/api/flow', { cache: 'no-store' }).then(x => x.json()).catch(() => FL);
-  else flErr = (await r?.json().catch(() => null))?.error || '서버에 닿지 않았어요';
+  await loadFlow();
+  if (!r?.ok) flErr = (await r?.json().catch(() => null))?.error || '서버에 닿지 않았어요';
   flBusy = false; $('#flowBtn').disabled = false; render();
 }
 function mineHtml() {
-  const use = '<a class="hbtn" style="display:inline-flex;align-items:center;color:var(--text);text-decoration:none" href="https://api.flow.team/docs/mcp/usage" target="_blank" rel="noopener">Flow 사용량 보기</a>';
+  const use = `<button class="hbtn" data-flowuse aria-expanded="${flUse}">Flow 사용량 ${flUse ? '닫기' : '보기'}</button>`, uh = flUse ? useHtml() : '';
   if (flBusy) return '<div class="find"><h1>Flow에서 내 업무를 가져오고 있어요</h1><span class="spin"></span></div><p class="note">10초쯤 걸려요.</p>';
   const err = flErr ? `<p class="c-stall" style="margin-bottom:14px" role="alert">${esc(flErr)}</p>` : '';
-  if (!FL) return `<div class="find"><h1>${flErr ? '내 업무를 가져오지 못했어요' : '버튼을 누르면 Flow의 내 업무를 가져와요'}</h1></div>${err}<p class="note" style="margin-bottom:14px">한 번 확인할 때 MCP를 1번 호출해요. 이 화면을 여는 것만으로는 호출하지 않아요.</p><div class="find"><button class="hbtn go" data-flow>내 업무 확인</button>${use}</div>`;
+  if (!FL) return `<div class="find"><h1>${flErr ? '내 업무를 가져오지 못했어요' : '버튼을 누르면 Flow의 내 업무를 가져와요'}</h1></div>${err}<p class="note" style="margin-bottom:14px">한 번 확인할 때 MCP를 1번 호출해요. 이 화면을 여는 것만으로는 호출하지 않아요.</p><div class="find"><button class="hbtn go" data-flow>내 업무 확인</button>${use}</div>${uh}`;
   const k = FL.tasks, n = k.overdue.length + k.due.length + k.doing.length + k.waiting.length, d8 = s => s.length >= 8 ? `${+s.slice(4, 6)}월 ${+s.slice(6, 8)}일까지` : '';
   const sec = (nm, l, c = '') => l.length ? `<section><h3 class="${c}">${nm} ${l.length}</h3><div>${l.map(x => `<div class="it"><span class="bd">${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}<br><span class="note">${esc([x.project, d8(x.end), x.status].filter(Boolean).join(', '))}</span></span><button class="hbtn" data-put="${esc(x.title + (x.link ? ' ' + x.link : ''))}">지시에 넣기</button></div>`).join('')}</div></section>` : '';
-  return `<div class="dayl"><div class="find"><h1>${n ? `챙길 내 업무가 ${n}건 있어요` : '챙길 내 업무가 없어요'}</h1><button class="hbtn" data-flow>다시 확인</button>${use}</div>${err}
+  return `<div class="dayl"><div class="find"><h1>${n ? `챙길 내 업무가 ${n}건 있어요` : '챙길 내 업무가 없어요'}</h1><button class="hbtn" data-flow>다시 확인</button>${use}</div>${uh}${err}
   <p class="note" style="margin:-6px 0 16px">${new Date(FL.t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })} ${hm(FL.t)}에 확인했고 <b style="color:var(--text)">MCP를 ${FL.calls}번 호출</b>했어요.</p>
   ${sec('마감 지남', k.overdue, 'c-stall')}${sec('마감 예정', k.due)}${sec('진행 중', k.doing)}${sec('대기', k.waiting)}${k.stale.length ? flMore ? sec('오래 멈춤', k.stale) : `<section><h3>오래 멈춤 ${k.stale.length}</h3><div class="it"><span class="bd">마감이 지났고 30일 넘게 움직임이 없는 업무예요</span><button class="hbtn" data-flmore>펼치기</button></div></section>` : ''}</div>`;
 }
@@ -839,6 +852,8 @@ $('#page').addEventListener('click', async e => {
   else if (x.open) { if (x.open !== 'x') select(x.open); }
   else if ('later' in x) { $('#when').value = 'reset'; onWhen(); $('#input').focus(); }
   else if ('flow' in x) flowCheck();
+  else if ('flowuse' in x) { flUse = !flUse; render(); if (flUse) loadFlow(); }
+  else if ('flowwin' in x) window.open('https://api.flow.team/docs/mcp/usage', 'flowusage', 'popup,noopener,width=960,height=760');
   else if ('flmore' in x) { flMore = true; render(); }
   else if (x.put) { const i = $('#input'); i.value += (i.value && !/\s$/.test(i.value) ? '\n' : '') + x.put + '\n'; grow(); i.focus(); }
   else if ('daycopy' in x) { const from = dayPick || midnight(), g = doneOf(dayPick ? DP : D, from);
@@ -1410,7 +1425,7 @@ addEventListener('keydown', e => {
 })();
 
 fetch('/api/config', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(c => {
-  if (c) { Object.assign(NICK, c.nick); Object.assign(GROUPS, c.groups || {}); c.ro.forEach(k => RO[k] = 1); LEAD = c.lead; if (c.name) { SRV = c.name; $('#srvname').textContent = SRV; } if (c.flow) { $('#flowBtn').hidden = $('#navMine').hidden = false; fetch('/api/flow', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(f => { if (f) { FL = f; render(); } }).catch(() => {}); } if (LEAD) $('#leadcmd').textContent = `cd ~/project/${LEAD} && tmux new -s lead claude`; }
+  if (c) { Object.assign(NICK, c.nick); Object.assign(GROUPS, c.groups || {}); c.ro.forEach(k => RO[k] = 1); LEAD = c.lead; if (c.name) { SRV = c.name; $('#srvname').textContent = SRV; } if (c.flow) { $('#flowBtn').hidden = $('#navMine').hidden = false; loadFlow(); } if (LEAD) $('#leadcmd').textContent = `cd ~/project/${LEAD} && tmux new -s lead claude`; }
   return fetch('/api/state', { cache: 'no-store' });
 }).then(r => r.status === 401 ? (location.href = '/login') : r.json()).then(d => d && apply(d)).catch(() => {});
 connect();

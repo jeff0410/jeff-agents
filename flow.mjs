@@ -1,3 +1,4 @@
+export const isFlow = name => /^mcp__\w*flow__/i.test(name || '');
 // Flow 내 업무: Claude Code 에 연결된 Flow MCP 도구를 한 번만 부른다. 결과는 도구 응답에서 바로 읽고, 호출 수도 실제로 부른 만큼 센다.
 import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
@@ -11,7 +12,7 @@ export function worklist(text) {
   const all = k => g[k] || [], stale = all('overdue').filter(t => t.stale);
   return { overdue: all('overdue').filter(t => !t.stale).map(pick), due: all('dueLater').map(pick), doing: all('inProgressNoDue').map(pick), waiting: all('waitingNoDue').map(pick), stale: stale.map(pick) };
 }
-export function flowCheck(tool, { bin = 'claude', ms = 60000 } = {}) {
+export function flowCheck(tool, { bin = 'claude', ms = 60000, onCall = () => {} } = {}) {
   return new Promise((ok, no) => {
     const t0 = Date.now(); let calls = 0, id = '', buf = '', done = false;
     const p = spawn(bin, ['-p', `ToolSearch 로 "select:${tool}" 를 불러온 뒤 그 도구를 {"groups":true,"format":"structured"} 로 딱 한 번만 불러. 그다음 "끝"이라고만 답해.`,
@@ -28,7 +29,7 @@ export function flowCheck(tool, { bin = 'claude', ms = 60000 } = {}) {
         let d; try { d = JSON.parse(l); } catch { continue; }
         const bs = Array.isArray(d.message?.content) ? d.message.content : [];
         for (const b of bs) {
-          if (b.type === 'tool_use' && b.name.startsWith('mcp__')) { calls++; id = b.id; }
+          if (b.type === 'tool_use' && b.name.startsWith('mcp__')) { calls++; id = b.id; onCall(); }
           if (b.type === 'tool_result' && id && b.tool_use_id === id) {
             const s = typeof b.content === 'string' ? b.content : (b.content || []).map(x => x.text || '').join('');
             try { end(null, worklist(s)); } catch (e) { end(e); }
