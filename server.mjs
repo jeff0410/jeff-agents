@@ -14,6 +14,7 @@ import { loadPreviews, previewOf, proxy, proxyUpgrade, isUp } from './preview.mj
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const BRAND = 'JEFF AGENTS';
 const SESSION_TTL = 12 * 3600;  // 초
+const KEEP_TTL = 30 * 86400;    // 초. 「로그인 유지」를 켰을 때
 const PENDING_TTL = 5 * 60 * 1000; // 비밀번호 통과 후 OTP 입력까지 허용 시간
 const MAX_FAILS = 5;
 const FAIL_WINDOW = 15 * 60 * 1000;
@@ -73,6 +74,7 @@ export function createApp(cfg) {
   const sessions = new Map(); // token -> 만료 시각(ms)
   // 마우스·키보드를 20분(IDLE_MIN) 동안 안 쓰면 세션을 끊는다. 화면이 활동할 때 /api/alive 로 알린다(폴링·SSE 는 활동이 아니다).
   const seen = new Map(), IDLE_MS = (+cfg.IDLE_MIN || 20) * 60e3; // token -> 마지막 활동 시각(ms)
+  const keep = new Set(); // 「로그인 유지」를 켠 token. 안 써도 끊지 않는다
   const pending = new Map();  // 비밀번호 통과 토큰 -> { exp, tries, secret? }
   const fails = new Map();    // ip -> { n, first }
   const secure = cfg.COOKIE_SECURE === '1';
@@ -139,7 +141,7 @@ export function createApp(cfg) {
   const authed = req => {
     const t = cookies(req).dash_sid, exp = t && sessions.get(t);
     if (!exp) return false;
-    if (exp < Date.now() || Date.now() - (seen.get(t) || 0) > IDLE_MS) { sessions.delete(t); seen.delete(t); return false; }
+    if (exp < Date.now() || (!keep.has(t) && Date.now() - (seen.get(t) || 0) > IDLE_MS)) { sessions.delete(t); seen.delete(t); keep.delete(t); return false; }
     return true;
   };
   const pendingOf = req => {
@@ -308,13 +310,14 @@ export function createApp(cfg) {
       }
 
       if (path === '/logout' && req.method === 'POST') {
-        sessions.delete(cookies(req).dash_sid); seen.delete(cookies(req).dash_sid);
+        const t = cookies(req).dash_sid; sessions.delete(t); seen.delete(t); keep.delete(t);
         return go(res, '/login', { 'Set-Cookie': cookieStr('dash_sid', '', 0) });
       }
 
       if (!authed(req)) return isGet && path === '/' ? go(res, '/login') : send(res, 401, 'login required');
 
       if (path === '/api/alive' && req.method === 'POST') { seen.set(cookies(req).dash_sid, Date.now()); return send(res, 200, '{"ok":true}', { 'Content-Type': 'application/json' }); }
+      if (path === '/api/keep' && isGet) return send(res, 200, JSON.stringify({ on: keep.has(cookies(req).dash_sid) }), { 'Content-Type': 'application/json' });
       if (path === '/api/ls' && isGet) {
         try { return send(res, 200, JSON.stringify(lsDir(new URL(req.url, 'http://x').searchParams.get('dir'))), { 'Content-Type': 'application/json' }); }
         catch (e) { return send(res, 400, JSON.stringify({ error: e.message }), { 'Content-Type': 'application/json' }); }
@@ -358,6 +361,13 @@ export function createApp(cfg) {
       if (path.startsWith('/api/') && req.method === 'POST') {
         if (!String(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, 'json only');
         const b = JSON.parse((await readRaw(req, 200000)) || '{}');
+        if (path === '/api/keep') {
+          const t = cookies(req).dash_sid, on = b.on === true, ttl = on ? KEEP_TTL : SESSION_TTL;
+          on ? keep.add(t) : keep.delete(t);
+          sessions.set(t, Date.now() + ttl * 1000); seen.set(t, Date.now());
+          console.log(`[login] 로그인 유지 ${on ? '켬' : '끔'} ip=${ipOf(req)}`);
+          return send(res, 200, JSON.stringify({ on }), { 'Content-Type': 'application/json', 'Set-Cookie': cookieStr('dash_sid', t, ttl) });
+        }
         try {
           if (path === '/api/send') await store.send(b.session, b.text);
           else if (path === '/api/approve') await store.approve(b.session, b.choice, b.reason, b.since);
