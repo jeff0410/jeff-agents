@@ -329,6 +329,8 @@ header{background:var(--bg)!important;box-shadow:none!important}
 nav.seg{background:none;border:0;padding:0;gap:2px;backdrop-filter:none}nav.seg button{height:34px;border-radius:8px;padding:0 11px;font-size:14px}nav.seg button.on{box-shadow:none;font-weight:700}
 nav.seg button b{background:var(--hot);color:#1b0713;border-radius:9px;min-width:18px;padding:0 5px;font-size:12px;line-height:18px}
 .hbtn{height:34px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;white-space:nowrap;font-size:13.5px}.hbtn:hover:not(:disabled){border-color:var(--dim)}.hbtn:disabled{opacity:.6;cursor:default}
+.keep{display:inline-flex;align-items:center;gap:8px}.keep i{width:28px;height:16px;border-radius:8px;background:var(--line2);position:relative;flex:none;transition:background .15s}.keep i::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--sub);transition:transform .15s}
+.keep[aria-checked=true] i{background:var(--green)}.keep[aria-checked=true] i::after{transform:translateX(12px);background:#1b0713}
 .hbtn.go{background:var(--hot);border-color:var(--hot);color:#1b0713;font-weight:700}
 :focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .fchips{display:flex;flex-wrap:wrap;gap:6px;margin:12px}.fchips .chip{height:28px;padding:0 9px;font-size:12.5px}
@@ -403,6 +405,7 @@ body.rszing{cursor:col-resize;user-select:none}
   .ph,.pbody{padding-left:12px;padding-right:12px}
   .compose{padding:10px 12px 12px;position:sticky;bottom:0;background:var(--bg2);z-index:6}
   .cbox textarea{font-size:16px}               /* iOS 확대 방지 */
+  #usage .x{display:none}header .hbtn{padding:0 9px}
   #openPal{display:none}.page{padding:16px}.find h1{font-size:19px}.dayl section{grid-template-columns:minmax(0,1fr)}.it{flex-wrap:wrap;gap:2px 12px}.it .tm{width:100%}
   .pal{padding-top:8vh}
 }
@@ -417,6 +420,7 @@ body.rszing{cursor:col-resize;user-select:none}
   <div class="usage" id="usage"></div>
   <button class="hbtn" id="pvBtn" title="개발 서버 화면을 여기서 봐요">화면 확인</button>
   <button class="kbtn" id="openPal" title="명령 찾기" aria-label="명령 찾기"><kbd>⌘K</kbd></button>
+  <button class="hbtn keep" id="keep" role="switch" aria-checked="false" title="켜면 오래 안 써도 로그아웃되지 않아요(최대 30일)"><span>로그인 유지</span><i></i></button>
   <form method="post" action="/logout" style="display:contents"><button class="kbtn" title="로그아웃" aria-label="로그아웃">⏻</button></form>
   <span class="conn" id="conn"><span class="dot"></span><span class="cx">연결 중</span></span>
 </header>
@@ -1467,7 +1471,21 @@ $('#flowBtn').onclick = flowCheck;
     fetch('/api/alive', { method: 'POST' }).then(r => { if (r.status === 401) location.href = '/login'; }).catch(() => {});
   };
   ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, alive, { passive: true, capture: true }));
-  setInterval(() => { if (Date.now() - shared() > IDLE) { const f = document.querySelector('form[action="/logout"]'); f ? f.submit() : (location.href = '/login'); } }, 15e3);
+  // 「로그인 유지」는 서버의 이 로그인에 걸린다. 새로 로그인하면 꺼진 상태로 시작한다.
+  const keep = $('#keep'), show = r => { if (r.status === 401) location.href = '/login'; if (!r.ok) throw 0; return r.json().then(j => { keep.setAttribute('aria-checked', j.on); return j.on; }); };
+  const kept = () => fetch('/api/keep', { cache: 'no-store' }).then(show);
+  kept().catch(() => {});
+  keep.onclick = async () => {
+    const on = keep.getAttribute('aria-checked') !== 'true'; keep.disabled = true;
+    try { await fetch('/api/keep', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on }) }).then(show); toast('done', on ? '로그인 유지를 켰어요' : '로그인 유지를 껐어요', on ? '오래 안 써도 로그아웃되지 않아요' : '20분 동안 안 쓰면 로그아웃돼요'); }
+    catch { toast('appr', '바꾸지 못했어요', '잠시 뒤 다시 눌러 주세요'); }
+    keep.disabled = false;
+  };
+  setInterval(async () => {
+    if (Date.now() - shared() <= IDLE) return;
+    try { if (await kept()) { last = Date.now(); return; } } catch { return; } // 다른 탭에서 켰을 수 있어 서버에 물어본다
+    if (Date.now() - shared() > IDLE) document.querySelector('form[action="/logout"]').submit();
+  }, 15e3);
 })();
 </script>
 </body>

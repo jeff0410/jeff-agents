@@ -110,6 +110,25 @@ test('마우스·키보드를 안 쓰면 정해진 시간 뒤 로그아웃되고
   });
 });
 
+test('로그인 유지를 켜면 안 써도 끊기지 않고, 끄면 다시 끊긴다', async () => {
+  await withServer({ ...newCfg(), IDLE_MIN: String(0.3 / 60) }, async base => { // 0.3초
+    const r1 = await post(base, '/login', { user: 'admin', password: PW }), pre = ck(r1, 'dash_pre');
+    const secret = (await (await fetch(base + '/login/setup', { headers: { cookie: pre } })).text()).match(/secret=([A-Z2-7]+)/)[1];
+    const sid = ck(await post(base, '/login/setup', { code: nowCode(secret) }, { cookie: pre }), 'dash_sid');
+    const get = () => fetch(base + '/api/keep', { headers: { cookie: sid } });
+    const set = (on, cookie = sid) => fetch(base + '/api/keep', { method: 'POST', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ on }) });
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    assert.equal((await set(true, '')).status, 401);              // 로그인 없이는 켤 수 없다
+    assert.deepEqual(await (await get()).json(), { on: false });  // 처음에는 꺼져 있다
+    const on = await set(true);
+    assert.match(on.headers.get('set-cookie'), /Max-Age=2592000/);
+    await wait(500); assert.deepEqual(await (await get()).json(), { on: true });
+    assert.match((await set(false)).headers.get('set-cookie'), /Max-Age=43200/);
+    assert.equal((await get()).status, 200);
+    await wait(500); assert.equal((await get()).status, 401);
+  });
+});
+
 test('같은 주소에서 보낸 로그인은 통과하고, 다른 사이트에서 보낸 건 거절한다', () => withServer(newCfg(), async base => {
   assert.equal((await post(base, '/login', { user: 'admin', password: PW }, { Origin: base })).headers.get('location'), '/login/setup');
   assert.equal((await post(base, '/login', { user: 'admin', password: PW }, { Origin: 'https://evil.example' })).status, 403);
